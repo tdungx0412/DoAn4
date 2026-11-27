@@ -8,21 +8,29 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - `docs/02-thiet-ke-csdl.md` – ERD, quy tắc, cách chấm điểm
 - `docs/03-wireframe.md` – sơ đồ trang, bố cục
 
-## Công nghệ (dự kiến, xác nhận ở Giai đoạn 1)
-- Next.js (App Router) + TypeScript
-- PostgreSQL + Prisma
-- Tailwind CSS, KaTeX cho công thức toán
-- Đăng nhập: Auth.js (credentials) + bcrypt
-- Kiểm tra dữ liệu: Zod
-- Test: Vitest cho logic; Playwright cho luồng chính (nếu còn thời gian)
-- Deploy: Vercel + PostgreSQL trên Neon hoặc Supabase
+## Công nghệ
+- Next.js 16 (App Router) + TypeScript. **Phiên bản này khác kiến thức cũ**: đọc `node_modules/next/dist/docs/` trước khi viết code (ví dụ `middleware` đã đổi thành `proxy.ts`). Xem thêm `AGENTS.md`.
+- MySQL 8 + Prisma 7 (adapter `@prisma/adapter-mariadb`). Client sinh ra ở `src/generated/prisma` (không commit, tự sinh bằng `prisma generate`).
+- Tailwind CSS 4, KaTeX cho công thức toán (sẽ thêm ở giai đoạn soạn câu hỏi).
+- Đăng nhập tự làm: mật khẩu băm `bcryptjs`, phiên là JWT ký bằng `jose` lưu trong cookie httpOnly. Không dùng Auth.js.
+- Kiểm tra dữ liệu: Zod 4. Test: Vitest.
+- `cacheComponents` đang **tắt** trong `next.config.ts` để mọi trang đọc cookie hoạt động như bình thường.
+- Deploy dự kiến: Vercel + MySQL online (PlanetScale/Aiven/Railway), quyết định ở giai đoạn 7.
 
-## Lệnh thường dùng (cập nhật sau khi khởi tạo project)
+## Cấu trúc chính
+- `src/proxy.ts`: kiểm tra lạc quan theo cookie, chuyển hướng theo vai trò.
+- `src/lib/jwt.ts`, `session.ts`: tạo và đọc phiên. `dal.ts`: `getCurrentUser`, `requireRole` (kiểm tra thật với CSDL).
+- `src/app/actions/`: Server Actions. `src/lib/definitions.ts`: schema Zod.
+- `prisma/schema.prisma`: theo `docs/02-thiet-ke-csdl.md`. `prisma/seed.ts`: nạp danh sách môn học.
+
+## Lệnh thường dùng
 - Chạy dev: `npm run dev`
 - Test: `npm test`
-- Kiểm tra kiểu và lint: `npm run lint` và `npx tsc --noEmit`
-- Migrate CSDL: `npx prisma migrate dev`
-- Seed dữ liệu mẫu: `npx prisma db seed`
+- Kiểm tra: `npm run lint` và `npm run typecheck`
+- Build: `npm run build`
+- Tạo/cập nhật bảng: `npm run db:migrate`
+- Nạp dữ liệu môn học: `npm run db:seed`
+- Cần file `.env` (sao chép từ `.env.example`): `DATABASE_URL`, `SESSION_SECRET`.
 
 ## Quy ước
 - Tên biến, hàm, file bằng tiếng Anh; chữ hiển thị cho người dùng bằng tiếng Việt.
