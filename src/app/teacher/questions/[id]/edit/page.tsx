@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AppHeader } from "@/components/app-header";
+import { QuestionForm, type QuestionInitial } from "@/components/question-form";
+import { card } from "@/components/ui";
+import { updateQuestion } from "@/app/actions/questions";
+import { listSubjects } from "@/lib/classes";
+import { requireRole } from "@/lib/dal";
+import { getQuestionForEdit } from "@/lib/questions";
+
+export const metadata = { title: "Sửa câu hỏi | Luyện thi THPT" };
+
+export default async function EditQuestionPage({ params }: PageProps<"/teacher/questions/[id]/edit">) {
+  const { id } = await params;
+  const user = await requireRole("TEACHER");
+  // Chỉ trả về nếu là câu của giáo viên này.
+  const [question, subjects] = await Promise.all([getQuestionForEdit(user.id, id), listSubjects()]);
+  if (!question) notFound();
+
+  const initial: QuestionInitial = {
+    subjectId: question.subjectId,
+    type: question.type,
+    content: question.content,
+    imageUrl: question.imageUrl ?? "",
+    explanation: question.explanation ?? "",
+    topic: question.topic ?? "",
+    level: question.level,
+    correctText: question.correctText ?? "",
+    options: question.options.map((o) => ({ label: o.label, content: o.content, isCorrect: o.isCorrect })),
+  };
+
+  return (
+    <>
+      <AppHeader name={user.name} role={user.role} />
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-8">
+        <Link href="/teacher/questions" className="text-sm text-primary hover:underline">
+          ← Ngân hàng câu hỏi
+        </Link>
+        <h1 className="text-2xl font-bold">Sửa câu hỏi</h1>
+        <div className={card}>
+          <QuestionForm
+            action={updateQuestion.bind(null, question.id)}
+            subjects={subjects}
+            initial={initial}
+            submitLabel="Lưu thay đổi"
+          />
+        </div>
+      </main>
+    </>
+  );
+}

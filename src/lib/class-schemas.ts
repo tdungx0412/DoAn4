@@ -1,7 +1,9 @@
 import * as z from "zod";
 import { CODE_LENGTH, normalizeCode } from "@/lib/class-code";
 
-const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+// Trường để trống hoặc vắng mặt trong form (null) đều coi là "không có".
+const emptyToUndefined = (v: unknown) =>
+  v === null || v === undefined || (typeof v === "string" && v.trim() === "") ? undefined : v;
 
 export const ClassSchema = z.object({
   name: z
