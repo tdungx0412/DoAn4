@@ -1,7 +1,7 @@
 # CLAUDE.md – Website luyện thi trắc nghiệm THPT (Đồ án 4)
 
 ## Dự án
-Website luyện thi trắc nghiệm online, lấy Wayground làm hình mẫu. Chuỗi chính: giáo viên tạo đề → giao bài bằng mã → học sinh làm bài → xem kết quả. Đề thi theo cấu trúc THPT: chọn 1 đáp án, Đúng/Sai 4 ý, trả lời ngắn. Giao diện tiếng Việt.
+Website luyện thi trắc nghiệm online, lấy Wayground làm hình mẫu. Chuỗi chính: giáo viên tạo lớp (học sinh vào bằng mã lớp) và tạo đề → giao bài cho lớp hoặc bằng mã → học sinh làm bài → xem kết quả. Đề thi theo cấu trúc THPT: chọn 1 đáp án, Đúng/Sai 4 ý, trả lời ngắn. Giao diện tiếng Việt.
 
 Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - `docs/01-dac-ta-chuc-nang.md` – chức năng, ưu tiên MVP

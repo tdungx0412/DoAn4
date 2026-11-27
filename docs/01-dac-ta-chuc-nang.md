@@ -5,13 +5,14 @@ Hình mẫu: Wayground (Quizizz). Phạm vi: chuỗi **tạo đề → giao bài
 ## 1. Mục tiêu và ngoài phạm vi
 
 **Mục tiêu**
-- Giáo viên soạn câu hỏi, ghép thành đề thi THPT, giao bài bằng mã tham gia.
+- Giáo viên tạo lớp học, mời học sinh vào lớp bằng mã lớp.
+- Giáo viên soạn câu hỏi, ghép thành đề thi THPT, giao bài cho cả lớp hoặc giao bằng mã tham gia.
 - Học sinh làm bài có đồng hồ, nộp bài, xem điểm và đáp án.
 - Giáo viên xem bảng điểm và thống kê câu hỏi sai nhiều.
 
 **Ngoài phạm vi (không làm)**
 - Chế độ chơi live nhiều người, chấm bài giấy, dashboard cho trường/quận, đồng bộ Google Classroom.
-- Quản lý lớp học phức tạp (học sinh vào bài bằng mã, không cần lớp).
+- Quản lý lớp nâng cao: nhiều giáo viên dạy chung một lớp, điểm danh, thông báo, bảng tin.
 - AI sinh đề: chỉ làm nếu còn thời gian (mục 6).
 
 ## 2. Vai trò
@@ -53,12 +54,12 @@ Thang điểm bài thi: mặc định 10 điểm, chia theo trọng số điểm
 - F22 Nhân bản, sửa, xóa đề.
 
 ### 4.4 Giao bài (giáo viên)
-- F30 Tạo bài giao từ một đề, gồm: thời gian làm (phút), thời gian mở và đóng, số lần làm tối đa, xáo trộn câu hỏi, xáo trộn đáp án, chế độ hiện đáp án (ngay sau nộp / sau khi đóng bài / không hiện).
+- F30 Tạo bài giao từ một đề, chọn **giao cho một lớp** (chỉ thành viên lớp được vào) hoặc **mở cho mọi người có mã**, gồm: thời gian làm (phút), thời gian mở và đóng, số lần làm tối đa, xáo trộn câu hỏi, xáo trộn đáp án, chế độ hiện đáp án (ngay sau nộp / sau khi đóng bài / không hiện).
 - F31 Hệ thống sinh **mã tham gia** 6 ký tự và đường link.
 - F32 Đóng/mở bài giao thủ công.
 
 ### 4.5 Làm bài (học sinh)
-- F40 Nhập mã hoặc mở link, đăng nhập rồi vào bài.
+- F40 Nhập mã hoặc mở link, đăng nhập rồi vào bài. Với bài giao cho lớp, học sinh cũng thấy bài ngay trong trang lớp của mình; người không thuộc lớp bị từ chối.
 - F41 Đồng hồ đếm ngược theo giờ máy chủ, hết giờ tự nộp.
 - F42 Tự lưu đáp án mỗi khi chọn, mất mạng hoặc tải lại trang vẫn giữ.
 - F43 Bảng điều hướng câu hỏi (câu đã làm, chưa làm, đánh dấu xem lại).
@@ -70,6 +71,16 @@ Thang điểm bài thi: mặc định 10 điểm, chia theo trọng số điểm
 - F51 Giáo viên xem bảng điểm của một bài giao: danh sách học sinh, điểm, thời gian làm, số lần rời tab.
 - F52 Giáo viên xem thống kê: điểm trung bình, phân bố điểm, tỉ lệ đúng từng câu, danh sách câu sai nhiều.
 - F53 Xuất bảng điểm ra Excel.
+
+### 4.7 Lớp học
+- F60 Giáo viên tạo, sửa, xóa (hoặc lưu trữ) lớp: tên lớp, môn, năm học. Hệ thống sinh **mã lớp** 6 ký tự.
+- F61 Học sinh nhập mã lớp để xin vào lớp hoặc vào luôn (cấu hình ở mỗi lớp: tự động duyệt hoặc giáo viên duyệt).
+- F62 Giáo viên xem danh sách thành viên, duyệt hoặc từ chối yêu cầu, xóa học sinh khỏi lớp.
+- F63 Học sinh xem danh sách lớp đã tham gia, bài được giao trong từng lớp (chưa làm, đã làm, quá hạn) và có thể rời lớp.
+- F64 Giáo viên xem kết quả theo lớp: bảng điểm tổng hợp của các bài giao cho lớp, ai chưa làm bài.
+- F65 Đặt lại hoặc tắt mã lớp khi bị lộ.
+
+**Quy tắc:** một lớp thuộc đúng một giáo viên; một học sinh vào nhiều lớp được; bài giao cho lớp chỉ thành viên đã được duyệt mới làm được.
 
 ## 5. Yêu cầu phi chức năng
 - Chạy tốt trên điện thoại và máy tính (responsive).
@@ -84,6 +95,6 @@ Thang điểm bài thi: mặc định 10 điểm, chia theo trọng số điểm
 3. AI sinh câu hỏi từ đoạn văn bản (Claude API).
 
 ## 7. Thứ tự ưu tiên (MVP)
-- **Bắt buộc:** F01, F03, F10, F20, F30, F31, F40–F44, F50–F51.
-- **Nên có:** F02, F11–F13, F21, F43, F52, F53.
-- **Có thể bỏ:** F22, F32, F45.
+- **Bắt buộc:** F01, F03, F10, F20, F30, F31, F40–F44, F50–F51, F60–F63.
+- **Nên có:** F02, F11–F13, F21, F43, F52, F53, F64.
+- **Có thể bỏ:** F22, F32, F45, F65.

@@ -5,6 +5,8 @@
 ```
 Công khai:   /  (giới thiệu)   /login   /register   /join (nhập mã)
 Giáo viên:   /teacher                      Tổng quan
+             /teacher/classes              Danh sách lớp
+             /teacher/classes/[id]         Chi tiết lớp: thành viên, bài giao, điểm
              /teacher/questions            Ngân hàng câu hỏi
              /teacher/questions/new        Soạn câu hỏi
              /teacher/exams                Danh sách đề
@@ -12,6 +14,8 @@ Giáo viên:   /teacher                      Tổng quan
              /teacher/assignments          Danh sách bài giao
              /teacher/assignments/[id]     Kết quả và thống kê
 Học sinh:    /student                      Bài của tôi và lịch sử
+             /student/classes              Lớp của tôi + nhập mã lớp
+             /student/classes/[id]         Bài được giao trong lớp
              /student/attempt/[id]         Làm bài
              /student/attempt/[id]/result  Xem kết quả
 ```
@@ -67,6 +71,8 @@ Học sinh:    /student                      Bài của tôi và lịch sử
 ```
 +--------------------------------------------------+
 | Giao bài: Toán – Đề thử số 1                     |
+| Giao cho: (•) Lớp [12A1 – Toán v]                |
+|           ( ) Mở cho mọi người có mã             |
 | Thời gian làm   [90] phút                        |
 | Mở lúc [2026-12-01 07:00]  Đóng lúc [2026-12-05] |
 | Số lần làm tối đa [1]                            |
@@ -123,6 +129,37 @@ Câu trả lời ngắn: [ ________ ]
 | Trần B        6.50   88'         4                         |
 | Câu sai nhiều nhất: Câu 17 (62% sai), Câu 9 (55% sai) ...  |
 +------------------------------------------------------------+
+```
+
+## W8. Chi tiết lớp (giáo viên)
+
+```
++------------------------------------------------------------+
+| Lớp 12A1 – Toán   2026-2027       [Sửa] [Lưu trữ]          |
+| Mã lớp: H4K9ZT  [Sao chép] [Đặt lại mã]  Cho vào: [Bật v] |
+| Cách vào: (•) Tự động  ( ) Giáo viên duyệt                 |
+| Tab: [Thành viên] [Bài giao] [Bảng điểm lớp]               |
+|                                                            |
+| Chờ duyệt (2):  Lê C [Duyệt] [Từ chối]                     |
+|                 Phạm D [Duyệt] [Từ chối]                   |
+| Thành viên (35):                                           |
+|  Nguyễn A   nguyena@...        [Xóa khỏi lớp]              |
+|  Trần B     tranb@...          [Xóa khỏi lớp]              |
+|                                      [+ Giao bài cho lớp]  |
++------------------------------------------------------------+
+```
+
+## W9. Lớp của tôi (học sinh)
+
+```
++--------------------------------------------+
+| Lớp của tôi              Mã lớp [______][Vào]|
+| 12A1 – Toán   GV: Cô Hoa   2 bài chưa làm  |
+| 12A2 – Lý     GV: Thầy Nam 0 bài chưa làm  |
+|   -> Bấm vào lớp để xem bài:                |
+|   Đề thử số 1   Hạn 05/12   [Làm bài]      |
+|   Đề 15 phút    Đã làm 8.0  [Xem kết quả]  |
++--------------------------------------------+
 ```
 
 ## Quy ước giao diện
