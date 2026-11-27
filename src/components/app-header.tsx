@@ -9,6 +9,7 @@ const NAV: Record<"TEACHER" | "STUDENT", { href: string; label: string }[]> = {
     { href: "/teacher", label: "Tổng quan" },
     { href: "/teacher/classes", label: "Lớp học" },
     { href: "/teacher/questions", label: "Câu hỏi" },
+    { href: "/teacher/exams", label: "Đề thi" },
   ],
   STUDENT: [
     { href: "/student", label: "Tổng quan" },

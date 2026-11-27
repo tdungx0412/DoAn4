@@ -4,7 +4,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { inputClass } from "@/components/field";
 import { MathText } from "@/components/math-text";
 import { btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
-import { deleteQuestion } from "@/app/actions/questions";
+import { deleteQuestion, duplicateQuestion } from "@/app/actions/questions";
 import { listSubjects } from "@/lib/classes";
 import { requireRole } from "@/lib/dal";
 import { listQuestions } from "@/lib/questions";
@@ -119,6 +119,11 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/teache
                   <Link href={`/teacher/questions/${q.id}/edit`} className={btnSecondary}>
                     Sửa
                   </Link>
+                  <form action={duplicateQuestion.bind(null, q.id)}>
+                    <button type="submit" className={btnSecondary}>
+                      Nhân bản
+                    </button>
+                  </form>
                   <form action={deleteQuestion.bind(null, q.id)}>
                     <ConfirmButton message="Xóa câu hỏi này khỏi ngân hàng?" className={btnDanger}>
                       Xóa

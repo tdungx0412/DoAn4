@@ -56,13 +56,14 @@ export async function updateQuestion(
 
   const existing = await db.question.findFirst({
     where: { id: questionId, authorId: user.id, deletedAt: null },
-    select: { id: true, _count: { select: { examQuestions: true } } },
+    // Chỉ tính các đề ĐÃ GIAO: đề chưa giao thì sửa câu hỏi không ảnh hưởng bài làm nào.
+    select: { id: true, _count: { select: { examQuestions: { where: { exam: { assignments: { some: {} } } } } } } },
   });
   if (!existing) return { message: "Không tìm thấy câu hỏi." };
 
-  // Câu đã nằm trong đề: sửa sẽ làm đổi kết quả các bài đã chấm (đáp án có id riêng).
+  // Câu nằm trong đề đã giao: sửa sẽ làm đổi kết quả các bài đã chấm (đáp án có id riêng).
   if (existing._count.examQuestions > 0) {
-    return { message: "Câu hỏi này đã nằm trong đề thi nên không sửa trực tiếp được. Hãy tạo câu hỏi mới." };
+    return { message: "Câu hỏi này nằm trong đề đã giao nên không sửa trực tiếp được. Hãy nhân bản câu hỏi rồi sửa bản sao." };
   }
 
   await db.$transaction([
@@ -95,4 +96,34 @@ export async function deleteQuestion(questionId: string) {
     data: { deletedAt: new Date() },
   });
   revalidatePath("/teacher/questions");
+}
+
+/** Tạo bản sao (cùng nội dung, đáp án, ảnh) để sửa tiếp, dùng khi câu gốc bị khóa vì đã giao. */
+export async function duplicateQuestion(questionId: string) {
+  const user = await requireRole("TEACHER");
+  const source = await db.question.findFirst({
+    where: { id: questionId, authorId: user.id, deletedAt: null },
+    include: { options: true },
+  });
+  if (!source) return;
+
+  const copy = await db.question.create({
+    data: {
+      authorId: user.id,
+      subjectId: source.subjectId,
+      type: source.type,
+      content: source.content,
+      imageUrl: source.imageUrl,
+      explanation: source.explanation,
+      topic: source.topic,
+      level: source.level,
+      correctText: source.correctText,
+      options: {
+        create: source.options.map((o) => ({ label: o.label, content: o.content, isCorrect: o.isCorrect })),
+      },
+    },
+    select: { id: true },
+  });
+  revalidatePath("/teacher/questions");
+  redirect(`/teacher/questions/${copy.id}/edit`);
 }
