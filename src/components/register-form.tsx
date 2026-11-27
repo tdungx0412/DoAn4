@@ -15,8 +15,8 @@ export function RegisterForm() {
           {state.message}
         </p>
       )}
-      <Field label="Họ và tên" name="name" autoComplete="name" errors={state?.errors?.name} />
-      <Field label="Email" name="email" type="email" autoComplete="email" errors={state?.errors?.email} />
+      <Field label="Họ và tên" name="name" autoComplete="name" defaultValue={state?.values?.name} errors={state?.errors?.name} />
+      <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={state?.values?.email} errors={state?.errors?.email} />
       <Field
         label="Mật khẩu (ít nhất 8 ký tự, gồm chữ và số)"
         name="password"
@@ -29,11 +29,11 @@ export function RegisterForm() {
         <legend className="mb-1 text-sm font-medium">Bạn là</legend>
         <div className="grid grid-cols-2 gap-3">
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 has-checked:border-primary has-checked:ring-2 has-checked:ring-primary/30">
-            <input type="radio" name="role" value="STUDENT" defaultChecked />
+            <input type="radio" name="role" value="STUDENT" defaultChecked={state?.values?.role !== "TEACHER"} />
             Học sinh
           </label>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 has-checked:border-primary has-checked:ring-2 has-checked:ring-primary/30">
-            <input type="radio" name="role" value="TEACHER" />
+            <input type="radio" name="role" value="TEACHER" defaultChecked={state?.values?.role === "TEACHER"} />
             Giáo viên
           </label>
         </div>

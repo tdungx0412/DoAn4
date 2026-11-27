@@ -15,7 +15,7 @@ export function LoginForm() {
           {state.message}
         </p>
       )}
-      <Field label="Email" name="email" type="email" autoComplete="email" errors={state?.errors?.email} />
+      <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={state?.values?.email} errors={state?.errors?.email} />
       <Field
         label="Mật khẩu"
         name="password"
