@@ -189,12 +189,16 @@ model Attempt {
   status       AttemptStatus @default(IN_PROGRESS)
   tabLeaveCount Int          @default(0)
   questionOrder Json?
+  // Lần làm thứ mấy của học sinh trong bài giao này (1, 2, 3...). Ràng buộc duy nhất bên dưới
+  // chặn việc mở hai tab bấm bắt đầu cùng lúc để làm vượt số lần tối đa.
+  attemptNo    Int           @default(1)
 
   assignment Assignment @relation(fields: [assignmentId], references: [id])
   student    User       @relation(fields: [studentId], references: [id])
   answers    Answer[]
 
   @@index([assignmentId, studentId])
+  @@unique([assignmentId, studentId, attemptNo])
 }
 
 model Answer {

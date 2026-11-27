@@ -26,6 +26,7 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - Ảnh: `src/app/api/uploads` (POST tải lên, GET phục vụ), `src/lib/storage.ts` lưu vào thư mục `uploads/` (không commit). Nhận diện ảnh theo nội dung thật (`image-validate.ts`). **Giai đoạn 7:** Vercel không ghi được file, phải đổi `storage.ts` sang kho ngoài.
 - Đề thi: `src/lib/exam-scoring.ts` (tổng điểm, chia đều, đổi chỗ), `exams.ts` (truy vấn), `src/app/actions/exams.ts`. Đề đã giao (có `Assignment`) thì **khóa** danh sách câu và điểm, câu hỏi nằm trong đề đã giao cũng khóa sửa; muốn đổi thì nhân bản. `components/question-view.tsx` hiển thị câu hỏi dùng chung (đáp án chỉ hiện khi dữ liệu truyền vào có `isCorrect`).
 - Giao bài: `assignment-schemas.ts` (kiểm tra cấu hình), `assignment-status.ts` (trạng thái mở/đóng, `canStartNow` dùng ở Giai đoạn 4), `assignments.ts`, `src/app/actions/assignments.ts`. Quyền sở hữu bài giao kiểm tra qua `exam.ownerId` ngay trong truy vấn. Mã bài giao (`Assignment.code`) tách biệt với mã lớp (`Class.joinCode`).
+- Làm bài: `grading.ts` (chấm điểm, có test kỹ), `answer-validate.ts` (kiểm tra đáp án gửi lên), `attempt-rules.ts` (hạn nộp, quyết định bắt đầu), `shuffle.ts`, `attempt-view.ts` (**danh sách trắng** các trường gửi cho học sinh, không có đáp án), `attempts.ts` (lõi máy chủ: `startAttempt`, `saveAnswer`, `finalizeAttempt`...), `src/app/actions/attempts.ts`. Chốt bài và lưu đáp án khóa dòng `Attempt` bằng `SELECT ... FOR UPDATE` để không lệch khi chạy song song. Không có tác vụ nền: lượt quá hạn được chốt "lười" ở lần truy cập kế tiếp.
 - Giờ: `src/lib/datetime.ts`, mọi giờ nhập và hiển thị là giờ Việt Nam (UTC+7).
 - `prisma/schema.prisma`: theo `docs/02-thiet-ke-csdl.md`. `prisma/seed.ts`: nạp danh sách môn học.
 
@@ -36,6 +37,7 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - Build: `npm run build`
 - Tạo/cập nhật bảng: `npm run db:migrate`
 - Nạp dữ liệu môn học: `npm run db:seed`
+- Chạy script thử có import `src/lib/*` (có `server-only`): `npx tsx --conditions=react-server prisma/_ten.ts`. Khi dọn dữ liệu thử **chỉ xóa theo điều kiện** (ví dụ email đuôi `@t.local`), không bao giờ `deleteMany({})` không lọc và không xóa bảng môn học.
 - Cần file `.env` (sao chép từ `.env.example`): `DATABASE_URL`, `SESSION_SECRET`.
 
 ## Quy ước
