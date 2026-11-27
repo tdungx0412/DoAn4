@@ -33,13 +33,20 @@ export async function saveAnswerAction(attemptId: string, questionId: string, pa
   return saveAnswer(studentId, attemptId, questionId, payload);
 }
 
-export async function submitAttemptAction(attemptId: string) {
+export type SubmitAttemptResult = { ok: true } | { ok: false; reason: "UNAUTHENTICATED" | "NOT_FOUND" };
+
+/**
+ * Nộp bài. Trả về kết quả thay vì redirect(): hàm này được gọi từ mã trình duyệt (nút Nộp, tự nộp khi hết giờ),
+ * và redirect() ném một ngoại lệ đặc biệt làm lời gọi bị coi là thất bại nên vòng thử lại không bao giờ dừng.
+ * Trình duyệt tự chuyển sang trang kết quả khi nhận ok.
+ */
+export async function submitAttemptAction(attemptId: string): Promise<SubmitAttemptResult> {
   const studentId = await currentStudentId();
-  if (!studentId) redirect("/login");
+  if (!studentId) return { ok: false, reason: "UNAUTHENTICATED" };
+  if (typeof attemptId !== "string") return { ok: false, reason: "NOT_FOUND" };
 
   const result = await submitAttempt(studentId, attemptId);
-  if (!result.ok) redirect("/student/classes");
-  redirect(`/student/attempt/${attemptId}/result`);
+  return result.ok ? { ok: true } : { ok: false, reason: "NOT_FOUND" };
 }
 
 export async function recordTabLeaveAction(attemptId: string): Promise<void> {

@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { parseAnswerInput } from "@/lib/answer-validate";
-import { buildQuestionViews, type ViewQuestion } from "@/lib/attempt-view";
+import { buildQuestionViews, type AttemptView } from "@/lib/attempt-view";
 import {
   computeDeadline,
   decideStart,
@@ -11,6 +11,8 @@ import {
   type DenyReason,
 } from "@/lib/attempt-rules";
 import { gradeAttempt, type GradingAnswer, type GradingQuestion } from "@/lib/grading";
+import { isValidCodeFormat, normalizeCode } from "@/lib/class-code";
+import { assignmentStatus, type AssignmentStatus } from "@/lib/assignment-status";
 import { seededShuffle } from "@/lib/shuffle";
 
 // Mọi hàm ở đây nhận studentId đã được xác thực ở lớp Server Action và luôn gắn studentId vào truy vấn,
@@ -224,18 +226,6 @@ export async function submitAttempt(studentId: string, attemptId: string, now: D
 
 // ---------- Đọc dữ liệu cho giao diện học sinh ----------
 
-export type AttemptView = {
-  attemptId: string;
-  title: string;
-  durationMin: number;
-  startedAt: string;
-  deadlineAt: string;
-  /** Giờ máy chủ lúc tải trang, để trình duyệt tính độ lệch đồng hồ. */
-  serverNow: string;
-  questions: ViewQuestion[];
-  answers: Record<string, { selected: unknown; textAnswer: string | null }>;
-};
-
 export type LoadAttemptResult =
   | { kind: "not-found" }
   | { kind: "submitted" }
@@ -365,4 +355,88 @@ export async function recordTabLeave(studentId: string, attemptId: string, now: 
     where: { id: attemptId, studentId, status: "IN_PROGRESS", deadlineAt: { gt: now }, tabLeaveCount: { lt: MAX_TAB_LEAVES } },
     data: { tabLeaveCount: { increment: 1 } },
   });
+}
+
+// ---------- Trang /join: xem thông tin bài theo mã ----------
+
+export type JoinInfo =
+  | { kind: "not-found" }
+  /** Bài của lớp mà học sinh chưa tham gia: không lộ tên đề, chỉ báo lý do. */
+  | { kind: "blocked"; message: string }
+  | {
+      kind: "ready";
+      assignmentId: string;
+      title: string;
+      subjectName: string;
+      className: string | null;
+      questionCount: number;
+      durationMin: number;
+      maxAttempts: number;
+      attemptsUsed: number;
+      openAt: Date | null;
+      closeAt: Date | null;
+      status: AssignmentStatus;
+      /** Có lượt đang làm dở có thể làm tiếp. */
+      resumeAttemptId: string | null;
+      canStart: boolean;
+      /** Lý do không bắt đầu được (nếu có). */
+      denyMessage: string | null;
+    };
+
+/** Chỉ đọc, không thay đổi dữ liệu. Mã sai định dạng không chạm tới CSDL. */
+export async function getJoinInfo(studentId: string, rawCode: string, now: Date = new Date()): Promise<JoinInfo> {
+  const code = normalizeCode(rawCode);
+  if (!isValidCodeFormat(code)) return { kind: "not-found" };
+
+  const a = await db.assignment.findUnique({
+    where: { code },
+    select: {
+      id: true,
+      isActive: true,
+      openAt: true,
+      closeAt: true,
+      classId: true,
+      maxAttempts: true,
+      durationMin: true,
+      class: { select: { name: true } },
+      exam: { select: { title: true, subject: { select: { name: true } }, _count: { select: { questions: true } } } },
+    },
+  });
+  if (!a) return { kind: "not-found" };
+
+  const membership = a.classId
+    ? ((await db.classMember.findUnique({ where: { classId_studentId: { classId: a.classId, studentId } }, select: { status: true } }))?.status ?? null)
+    : null;
+  const attempts = await db.attempt.findMany({ where: { assignmentId: a.id, studentId }, select: { id: true, status: true, deadlineAt: true } });
+  const resumable = attempts.find((t) => t.status === "IN_PROGRESS" && now < t.deadlineAt);
+
+  const decision = decideStart({
+    assignment: a,
+    membership,
+    attemptsUsed: attempts.length,
+    hasResumable: Boolean(resumable),
+    now,
+  });
+
+  if (decision.kind === "deny" && (decision.reason === "NOT_MEMBER" || decision.reason === "PENDING_MEMBER")) {
+    return { kind: "blocked", message: denyMessage(decision.reason) };
+  }
+
+  return {
+    kind: "ready",
+    assignmentId: a.id,
+    title: a.exam.title,
+    subjectName: a.exam.subject.name,
+    className: a.class?.name ?? null,
+    questionCount: a.exam._count.questions,
+    durationMin: a.durationMin,
+    maxAttempts: a.maxAttempts,
+    attemptsUsed: attempts.length,
+    openAt: a.openAt,
+    closeAt: a.closeAt,
+    status: assignmentStatus(a, now),
+    resumeAttemptId: decision.kind === "resume" && resumable ? resumable.id : null,
+    canStart: decision.kind === "start" || decision.kind === "resume",
+    denyMessage: decision.kind === "deny" ? denyMessage(decision.reason, decision.status) : null,
+  };
 }
