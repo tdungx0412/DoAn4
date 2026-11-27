@@ -1,0 +1,82 @@
+"use server";
+
+import { hash, hashSync, compare } from "bcryptjs";
+import * as z from "zod";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { LoginSchema, RegisterSchema, type FormState } from "@/lib/definitions";
+import { createSession, deleteSession } from "@/lib/session";
+import { homePathForRole } from "@/lib/roles";
+
+const BCRYPT_COST = 10;
+
+// Dùng khi không tìm thấy email, để thời gian phản hồi không lộ email nào tồn tại.
+const DUMMY_HASH = hashSync("mat-khau-gia-de-chong-do-thoi-gian", BCRYPT_COST);
+
+export async function register(_state: FormState, formData: FormData): Promise<FormState> {
+  const parsed = RegisterSchema.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    role: formData.get("role"),
+  });
+
+  if (!parsed.success) {
+    return { errors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const { name, email, password, role } = parsed.data;
+
+  const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (existing) {
+    return { errors: { email: ["Email này đã được đăng ký."] } };
+  }
+
+  let user;
+  try {
+    user = await db.user.create({
+      data: { name, email, passwordHash: await hash(password, BCRYPT_COST), role },
+      select: { id: true, role: true },
+    });
+  } catch (error) {
+    // Hai người đăng ký cùng email cùng lúc: khóa duy nhất của CSDL chặn lại.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return { errors: { email: ["Email này đã được đăng ký."] } };
+    }
+    console.error("Lỗi tạo tài khoản", error);
+    return { message: "Không tạo được tài khoản. Hãy thử lại sau." };
+  }
+
+  await createSession(user.id, user.role);
+  redirect(homePathForRole(user.role));
+}
+
+export async function login(_state: FormState, formData: FormData): Promise<FormState> {
+  const parsed = LoginSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+
+  if (!parsed.success) {
+    return { errors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const { email, password } = parsed.data;
+  const user = await db.user.findUnique({
+    where: { email },
+    select: { id: true, role: true, passwordHash: true },
+  });
+
+  const ok = await compare(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !ok) {
+    return { message: "Email hoặc mật khẩu không đúng." };
+  }
+
+  await createSession(user.id, user.role);
+  redirect(homePathForRole(user.role));
+}
+
+export async function logout() {
+  await deleteSession();
+  redirect("/login");
+}

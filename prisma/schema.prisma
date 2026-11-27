@@ -1,0 +1,213 @@
+// Schema theo docs/02-thiet-ke-csdl.md
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  TEACHER
+  STUDENT
+  ADMIN
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
+enum QuestionLevel {
+  NHAN_BIET
+  THONG_HIEU
+  VAN_DUNG
+  VAN_DUNG_CAO
+}
+
+enum MemberStatus {
+  PENDING
+  APPROVED
+}
+
+enum ShowAnswers {
+  AFTER_SUBMIT
+  AFTER_CLOSE
+  NEVER
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+
+  questions    Question[]
+  exams        Exam[]
+  classes      Class[]
+  memberships  ClassMember[]
+  attempts     Attempt[]
+}
+
+model Subject {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  questions Question[]
+  exams     Exam[]
+  classes   Class[]
+}
+
+model Question {
+  id          String        @id @default(cuid())
+  authorId    String
+  subjectId   String
+  type        QuestionType
+  content     String        @db.Text
+  imageUrl    String?
+  explanation String?       @db.Text
+  topic       String?
+  level       QuestionLevel @default(THONG_HIEU)
+  correctText String?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+
+  author  User    @relation(fields: [authorId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+  options Option[]
+  examQuestions ExamQuestion[]
+  answers Answer[]
+
+  @@index([authorId, subjectId])
+}
+
+model Option {
+  id         String  @id @default(cuid())
+  questionId String
+  label      String
+  content    String  @db.Text
+  isCorrect  Boolean @default(false)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model Exam {
+  id          String   @id @default(cuid())
+  ownerId     String
+  subjectId   String
+  title       String
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  owner       User           @relation(fields: [ownerId], references: [id])
+  subject     Subject        @relation(fields: [subjectId], references: [id])
+  questions   ExamQuestion[]
+  assignments Assignment[]
+}
+
+model ExamQuestion {
+  examId     String
+  questionId String
+  position   Int
+  points     Float  @default(1)
+
+  exam     Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@id([examId, questionId])
+}
+
+model Class {
+  id          String   @id @default(cuid())
+  teacherId   String
+  subjectId   String?
+  name        String
+  schoolYear  String?
+  joinCode    String   @unique
+  joinEnabled Boolean  @default(true)
+  autoApprove Boolean  @default(true)
+  isArchived  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  teacher     User          @relation(fields: [teacherId], references: [id])
+  subject     Subject?      @relation(fields: [subjectId], references: [id])
+  members     ClassMember[]
+  assignments Assignment[]
+}
+
+model ClassMember {
+  classId   String
+  studentId String
+  status    MemberStatus @default(PENDING)
+  joinedAt  DateTime     @default(now())
+
+  class   Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([classId, studentId])
+}
+
+model Assignment {
+  id               String      @id @default(cuid())
+  examId           String
+  classId          String?
+  code             String      @unique
+  openAt           DateTime?
+  closeAt          DateTime?
+  durationMin      Int
+  maxAttempts      Int         @default(1)
+  shuffleQuestions Boolean     @default(false)
+  shuffleOptions   Boolean     @default(false)
+  showAnswers      ShowAnswers @default(AFTER_SUBMIT)
+  isActive         Boolean     @default(true)
+  createdAt        DateTime    @default(now())
+
+  exam     Exam      @relation(fields: [examId], references: [id])
+  class    Class?    @relation(fields: [classId], references: [id])
+  attempts Attempt[]
+}
+
+model Attempt {
+  id           String        @id @default(cuid())
+  assignmentId String
+  studentId    String
+  startedAt    DateTime      @default(now())
+  deadlineAt   DateTime
+  submittedAt  DateTime?
+  score        Float?
+  status       AttemptStatus @default(IN_PROGRESS)
+  tabLeaveCount Int          @default(0)
+  questionOrder Json?
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id])
+  student    User       @relation(fields: [studentId], references: [id])
+  answers    Answer[]
+
+  @@index([assignmentId, studentId])
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  attemptId  String
+  questionId String
+  selected   Json?
+  textAnswer String?
+  score      Float?
+  isCorrect  Boolean?
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@unique([attemptId, questionId])
+}
