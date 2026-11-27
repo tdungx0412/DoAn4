@@ -7,6 +7,7 @@ import { STATUS_LABEL } from "@/lib/assignment-status";
 import { getJoinInfo } from "@/lib/attempts";
 import { getCurrentUser } from "@/lib/dal";
 import { formatVn } from "@/lib/datetime";
+import { withNext } from "@/lib/safe-redirect";
 
 export const metadata = { title: "Vào bài | Luyện thi THPT" };
 
@@ -16,16 +17,18 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
   const user = await getCurrentUser();
 
   if (!user) {
+    // Sau khi đăng nhập hoặc đăng ký xong, quay lại đúng trang này (kèm mã bài nếu có).
+    const back = `/join${code.trim() ? `?code=${encodeURIComponent(code.trim().slice(0, 12))}` : ""}`;
     return (
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className={`${card} w-full max-w-md space-y-4 text-center`}>
           <h1 className="text-2xl font-bold">Vào bài thi</h1>
           <p className="text-slate-600">Bạn cần đăng nhập bằng tài khoản học sinh để làm bài.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Link href="/login" className={btnPrimary}>
+            <Link href={withNext("/login", back)} className={btnPrimary}>
               Đăng nhập
             </Link>
-            <Link href="/register" className={btnSecondary}>
+            <Link href={withNext("/register", back)} className={btnSecondary}>
               Đăng ký
             </Link>
           </div>

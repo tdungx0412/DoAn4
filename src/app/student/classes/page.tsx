@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/confirm-button";
 import { JoinClassForm } from "@/components/join-class-form";
@@ -30,7 +31,13 @@ export default async function StudentClassesPage() {
               <div key={c.id} className={`${card} flex flex-wrap items-center justify-between gap-3`}>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-lg font-semibold">{c.name}</span>
+                    {status === "APPROVED" ? (
+                      <Link href={`/student/classes/${c.id}`} className="text-lg font-semibold text-primary hover:underline">
+                        {c.name}
+                      </Link>
+                    ) : (
+                      <span className="text-lg font-semibold">{c.name}</span>
+                    )}
                     {status === "PENDING" && (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Chờ duyệt</span>
                     )}
