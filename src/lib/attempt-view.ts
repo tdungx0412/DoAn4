@@ -66,3 +66,16 @@ export function buildQuestionViews(
     };
   });
 }
+
+/** Toàn bộ dữ liệu trang làm bài gửi cho trình duyệt. */
+export type AttemptView = {
+  attemptId: string;
+  title: string;
+  durationMin: number;
+  startedAt: string;
+  deadlineAt: string;
+  /** Giờ máy chủ lúc tải trang, để trình duyệt tính độ lệch đồng hồ. */
+  serverNow: string;
+  questions: ViewQuestion[];
+  answers: Record<string, { selected: unknown; textAnswer: string | null }>;
+};
