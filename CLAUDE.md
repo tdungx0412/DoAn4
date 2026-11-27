@@ -22,6 +22,8 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - `src/lib/jwt.ts`, `session.ts`: tạo và đọc phiên. `dal.ts`: `getCurrentUser`, `requireRole` (kiểm tra thật với CSDL).
 - `src/app/actions/`: Server Actions. `src/lib/definitions.ts`: schema Zod.
 - Lớp học: `src/lib/class-code.ts` (sinh mã), `class-rules.ts` (quy tắc vào lớp), `class-schemas.ts` (Zod), `classes.ts` (truy vấn), `src/app/actions/classes.ts` (thao tác). Mọi thao tác của giáo viên đưa `teacherId` vào `where` để không động vào lớp người khác.
+- Câu hỏi: `src/lib/question-schemas.ts` (kiểm tra theo 3 dạng), `short-answer.ts` (so khớp đáp án số), `math-split.ts` + `components/math-text.tsx` (công thức KaTeX), `questions.ts` (truy vấn), `src/app/actions/questions.ts`. Câu đã nằm trong đề thì không sửa trực tiếp (đáp án có id riêng, sửa sẽ làm sai bài đã chấm).
+- Ảnh: `src/app/api/uploads` (POST tải lên, GET phục vụ), `src/lib/storage.ts` lưu vào thư mục `uploads/` (không commit). Nhận diện ảnh theo nội dung thật (`image-validate.ts`). **Giai đoạn 7:** Vercel không ghi được file, phải đổi `storage.ts` sang kho ngoài.
 - `prisma/schema.prisma`: theo `docs/02-thiet-ke-csdl.md`. `prisma/seed.ts`: nạp danh sách môn học.
 
 ## Lệnh thường dùng

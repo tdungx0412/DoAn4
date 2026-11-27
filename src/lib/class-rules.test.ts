@@ -54,3 +54,10 @@ describe("JoinClassSchema", () => {
     expect(JoinClassSchema.safeParse({ code: "ABC" }).success).toBe(false);
   });
 });
+
+describe("ClassSchema với trường vắng mặt", () => {
+  it("coi null như không có giá trị", () => {
+    const r = ClassSchema.safeParse({ name: "12A1", autoApprove: true, joinEnabled: true, schoolYear: null, subjectId: null });
+    expect(r.success).toBe(true);
+  });
+});

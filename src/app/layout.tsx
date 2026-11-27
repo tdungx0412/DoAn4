@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 const font = Be_Vietnam_Pro({
