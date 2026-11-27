@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { QuestionForm, type QuestionInitial } from "@/components/question-form";
-import { card } from "@/components/ui";
-import { updateQuestion } from "@/app/actions/questions";
+import { btnPrimary, card } from "@/components/ui";
+import { duplicateQuestion, updateQuestion } from "@/app/actions/questions";
 import { listSubjects } from "@/lib/classes";
 import { requireRole } from "@/lib/dal";
 import { getQuestionForEdit } from "@/lib/questions";
@@ -16,6 +16,9 @@ export default async function EditQuestionPage({ params }: PageProps<"/teacher/q
   // Chỉ trả về nếu là câu của giáo viên này.
   const [question, subjects] = await Promise.all([getQuestionForEdit(user.id, id), listSubjects()]);
   if (!question) notFound();
+
+  // Số đề ĐÃ GIAO đang dùng câu này.
+  const locked = question._count.examQuestions > 0;
 
   const initial: QuestionInitial = {
     subjectId: question.subjectId,
@@ -37,14 +40,28 @@ export default async function EditQuestionPage({ params }: PageProps<"/teacher/q
           ← Ngân hàng câu hỏi
         </Link>
         <h1 className="text-2xl font-bold">Sửa câu hỏi</h1>
-        <div className={card}>
-          <QuestionForm
-            action={updateQuestion.bind(null, question.id)}
-            subjects={subjects}
-            initial={initial}
-            submitLabel="Lưu thay đổi"
-          />
-        </div>
+        {locked ? (
+          <div className={`${card} space-y-3`}>
+            <p role="note" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              Câu hỏi này nằm trong đề đã giao nên không sửa trực tiếp được, để kết quả các bài đã làm không bị sai.
+              Hãy nhân bản câu hỏi rồi sửa bản sao, sau đó thay vào đề mới.
+            </p>
+            <form action={duplicateQuestion.bind(null, question.id)}>
+              <button type="submit" className={btnPrimary}>
+                Nhân bản để sửa
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className={card}>
+            <QuestionForm
+              action={updateQuestion.bind(null, question.id)}
+              subjects={subjects}
+              initial={initial}
+              submitLabel="Lưu thay đổi"
+            />
+          </div>
+        )}
       </main>
     </>
   );

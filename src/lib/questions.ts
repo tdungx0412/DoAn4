@@ -12,12 +12,15 @@ export type QuestionFilters = {
   type?: string;
   topic?: string;
   page?: number;
+  /** Bỏ các câu đã nằm trong đề này (dùng khi chọn câu cho đề). */
+  excludeExamId?: string;
 };
 
 /** Danh sách câu hỏi của một giáo viên (chưa xóa), có lọc và phân trang. */
 export async function listQuestions(authorId: string, filters: QuestionFilters) {
   const where: Prisma.QuestionWhereInput = { authorId, deletedAt: null };
 
+  if (filters.excludeExamId) where.examQuestions = { none: { examId: filters.excludeExamId } };
   if (filters.q?.trim()) where.content = { contains: filters.q.trim() };
   if (filters.subjectId) where.subjectId = filters.subjectId;
   if (filters.topic?.trim()) where.topic = { contains: filters.topic.trim() };
@@ -57,6 +60,10 @@ export async function listQuestions(authorId: string, filters: QuestionFilters) 
 export async function getQuestionForEdit(authorId: string, id: string) {
   return db.question.findFirst({
     where: { id, authorId, deletedAt: null },
-    include: { options: { orderBy: { label: "asc" } } },
+    include: {
+      options: { orderBy: { label: "asc" } },
+      // Số đề ĐÃ GIAO đang dùng câu này: > 0 thì khóa sửa (đã có thể có bài làm tham chiếu đáp án).
+      _count: { select: { examQuestions: { where: { exam: { assignments: { some: {} } } } } } },
+    },
   });
 }
