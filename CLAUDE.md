@@ -25,6 +25,7 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - Câu hỏi: `src/lib/question-schemas.ts` (kiểm tra theo 3 dạng), `short-answer.ts` (so khớp đáp án số), `math-split.ts` + `components/math-text.tsx` (công thức KaTeX), `questions.ts` (truy vấn), `src/app/actions/questions.ts`. Câu đã nằm trong đề thì không sửa trực tiếp (đáp án có id riêng, sửa sẽ làm sai bài đã chấm).
 - Ảnh: `src/app/api/uploads` (POST tải lên, GET phục vụ), `src/lib/storage.ts` lưu vào thư mục `uploads/` (không commit). Nhận diện ảnh theo nội dung thật (`image-validate.ts`). **Giai đoạn 7:** Vercel không ghi được file, phải đổi `storage.ts` sang kho ngoài.
 - Đề thi: `src/lib/exam-scoring.ts` (tổng điểm, chia đều, đổi chỗ), `exams.ts` (truy vấn), `src/app/actions/exams.ts`. Đề đã giao (có `Assignment`) thì **khóa** danh sách câu và điểm, câu hỏi nằm trong đề đã giao cũng khóa sửa; muốn đổi thì nhân bản. `components/question-view.tsx` hiển thị câu hỏi dùng chung (đáp án chỉ hiện khi dữ liệu truyền vào có `isCorrect`).
+- Giao bài: `assignment-schemas.ts` (kiểm tra cấu hình), `assignment-status.ts` (trạng thái mở/đóng, `canStartNow` dùng ở Giai đoạn 4), `assignments.ts`, `src/app/actions/assignments.ts`. Quyền sở hữu bài giao kiểm tra qua `exam.ownerId` ngay trong truy vấn. Mã bài giao (`Assignment.code`) tách biệt với mã lớp (`Class.joinCode`).
 - Giờ: `src/lib/datetime.ts`, mọi giờ nhập và hiển thị là giờ Việt Nam (UTC+7).
 - `prisma/schema.prisma`: theo `docs/02-thiet-ke-csdl.md`. `prisma/seed.ts`: nạp danh sách môn học.
 

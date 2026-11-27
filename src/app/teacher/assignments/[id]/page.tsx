@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AppHeader } from "@/components/app-header";
+import { ConfirmButton } from "@/components/confirm-button";
+import { CopyButton } from "@/components/copy-button";
+import { btnDanger, btnSecondary, card } from "@/components/ui";
+import { setAssignmentActive } from "@/app/actions/assignments";
+import { SHOW_ANSWERS_LABEL } from "@/lib/assignment-schemas";
+import { assignmentStatus, STATUS_LABEL } from "@/lib/assignment-status";
+import { getAssignment } from "@/lib/assignments";
+import { requireRole } from "@/lib/dal";
+import { formatVn } from "@/lib/datetime";
+
+export const metadata = { title: "Chi tiết bài giao | Luyện thi THPT" };
+
+export default async function AssignmentPage({ params }: PageProps<"/teacher/assignments/[id]">) {
+  const { id } = await params;
+  const user = await requireRole("TEACHER");
+  // Chỉ trả về nếu đề của bài giao thuộc giáo viên này.
+  const a = await getAssignment(user.id, id);
+  if (!a) notFound();
+
+  const status = assignmentStatus(a);
+  const joinPath = `/join?code=${a.code}`;
+
+  const rows: [string, React.ReactNode][] = [
+    ["Đề thi", <Link key="e" href={`/teacher/exams/${a.exam.id}`} className="text-primary hover:underline">{a.exam.title}</Link>],
+    ["Môn / số câu", `${a.exam.subject.name} · ${a.exam._count.questions} câu`],
+    [
+      "Giao cho",
+      a.class ? (
+        <Link key="c" href={`/teacher/classes/${a.class.id}`} className="text-primary hover:underline">
+          Lớp {a.class.name} (chỉ thành viên đã được duyệt)
+        </Link>
+      ) : (
+        "Mở cho mọi người có mã"
+      ),
+    ],
+    ["Giờ mở", a.openAt ? formatVn(a.openAt) : "Mở ngay"],
+    ["Giờ đóng", a.closeAt ? formatVn(a.closeAt) : "Không tự đóng"],
+    ["Thời gian làm bài", `${a.durationMin} phút`],
+    ["Số lần làm tối đa", String(a.maxAttempts)],
+    ["Xáo trộn", [a.shuffleQuestions && "thứ tự câu", a.shuffleOptions && "thứ tự đáp án"].filter(Boolean).join(", ") || "Không"],
+    ["Hiện đáp án", SHOW_ANSWERS_LABEL[a.showAnswers]],
+    ["Số lượt làm", String(a._count.attempts)],
+  ];
+
+  return (
+    <>
+      <AppHeader name={user.name} role={user.role} />
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
+        <div>
+          <Link href="/teacher/assignments" className="text-sm text-primary hover:underline">
+            ← Tất cả bài giao
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold">{a.exam.title}</h1>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{STATUS_LABEL[status]}</span>
+          </div>
+        </div>
+
+        <section aria-label="Mã tham gia" className={card}>
+          <h2 className="mb-2 text-lg font-semibold">Mã tham gia</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="rounded-lg bg-slate-100 px-4 py-2 font-mono text-2xl font-bold tracking-[0.3em]">{a.code}</span>
+            <CopyButton text={a.code} label="Sao chép mã" className={btnSecondary} />
+            <CopyButton path={joinPath} label="Sao chép link" className={btnSecondary} />
+          </div>
+          <p className="mt-2 break-all text-sm text-slate-600">
+            Link: <span className="font-mono">{joinPath}</span>
+          </p>
+          <p className="mt-2 text-sm text-slate-500">
+            Trang để học sinh nhập mã và làm bài sẽ được làm ở giai đoạn sau, nên mã và link này chưa dùng được ngay.
+          </p>
+        </section>
+
+        <section aria-label="Trạng thái" className={card}>
+          <h2 className="mb-2 text-lg font-semibold">Đóng hoặc mở bài</h2>
+          <p className="mb-3 text-sm text-slate-600">
+            {a.isActive
+              ? "Bài đang bật. Học sinh làm được trong khung giờ đã đặt."
+              : "Bài đang tạm đóng thủ công: không học sinh nào vào làm được, dù đang trong khung giờ."}
+          </p>
+          <form action={setAssignmentActive.bind(null, a.id, !a.isActive)}>
+            {a.isActive ? (
+              <ConfirmButton message="Đóng bài này? Học sinh sẽ không vào làm được cho đến khi bạn mở lại." className={btnDanger}>
+                Đóng bài
+              </ConfirmButton>
+            ) : (
+              <button type="submit" className={btnSecondary}>
+                Mở lại bài
+              </button>
+            )}
+          </form>
+        </section>
+
+        <section aria-label="Cấu hình" className={card}>
+          <h2 className="mb-3 text-lg font-semibold">Cấu hình</h2>
+          <dl className="divide-y divide-slate-100">
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+                <dt className="text-slate-600">{label}</dt>
+                <dd className="text-right font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </main>
+    </>
+  );
+}
