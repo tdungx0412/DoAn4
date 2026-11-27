@@ -7,6 +7,10 @@ erDiagram
     USER ||--o{ QUESTION : "soạn"
     USER ||--o{ EXAM : "tạo"
     USER ||--o{ ATTEMPT : "làm bài"
+    USER ||--o{ CLASS : "làm chủ nhiệm"
+    USER ||--o{ CLASS_MEMBER : "tham gia"
+    CLASS ||--o{ CLASS_MEMBER : "có"
+    CLASS ||--o{ ASSIGNMENT : "được giao"
     SUBJECT ||--o{ QUESTION : "thuộc"
     SUBJECT ||--o{ EXAM : "thuộc"
     QUESTION ||--o{ OPTION : "có"
@@ -63,9 +67,28 @@ erDiagram
         int position
         float points
     }
+    CLASS {
+        string id PK
+        string teacherId FK
+        string subjectId FK "có thể trống"
+        string name
+        string schoolYear "ví dụ 2026-2027"
+        string joinCode UK "mã lớp 6 ký tự"
+        boolean joinEnabled "bật/tắt cho vào lớp"
+        boolean autoApprove "true: vào luôn, false: giáo viên duyệt"
+        boolean isArchived
+        datetime createdAt
+    }
+    CLASS_MEMBER {
+        string classId FK
+        string studentId FK
+        enum status "PENDING, APPROVED"
+        datetime joinedAt
+    }
     ASSIGNMENT {
         string id PK
         string examId FK
+        string classId FK "trống = mở cho mọi người có mã"
         string code UK "mã 6 ký tự"
         datetime openAt
         datetime closeAt
@@ -110,6 +133,11 @@ erDiagram
 | `TRUE_FALSE`: 4 `OPTION` nhãn a–d, mỗi `OPTION.isCorrect` là đáp án Đúng (true) hoặc Sai (false) của ý đó | Mô hình hóa câu Đúng/Sai |
 | Đề đã được giao thì không cho sửa danh sách câu (chỉ nhân bản đề) | Giữ kết quả đã chấm nhất quán |
 | Xóa mềm cho `QUESTION` đã nằm trong đề | Tránh mất dữ liệu bài đã làm |
+| `CLASS_MEMBER` có khóa chính (`classId`, `studentId`) | Một học sinh chỉ vào một lớp một lần |
+| `ASSIGNMENT.classId` khác trống thì chỉ `CLASS_MEMBER.status = APPROVED` mới bắt đầu được `ATTEMPT` | Giới hạn bài theo lớp |
+| Chỉ `CLASS.teacherId` được xem thành viên, bảng điểm của lớp và giao bài cho lớp đó | Phân quyền |
+| Lớp đã lưu trữ (`isArchived`) không nhận thành viên mới, không giao bài mới, vẫn xem được kết quả cũ | Giữ dữ liệu lịch sử |
+| Học sinh bị xóa khỏi lớp vẫn giữ nguyên các `ATTEMPT` đã làm | Không mất điểm |
 
 ## Cách chấm điểm (tóm tắt)
 
@@ -119,4 +147,4 @@ erDiagram
 - `ATTEMPT.score` = tổng `ANSWER.score`, quy về thang 10.
 
 ## Sau này (không làm ở MVP)
-Thêm bảng `CLASS` và `CLASS_MEMBER` nếu muốn gắn học sinh vào lớp.
+Nhiều giáo viên cùng dạy một lớp (cần thêm bảng `CLASS_TEACHER`), thông báo và bảng tin của lớp.
