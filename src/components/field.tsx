@@ -1,3 +1,6 @@
+export const inputClass =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/30";
+
 export function Field({
   label,
   name,
@@ -5,6 +8,8 @@ export function Field({
   errors,
   autoComplete,
   defaultValue,
+  required = true,
+  placeholder,
 }: {
   label: string;
   name: string;
@@ -12,6 +17,8 @@ export function Field({
   errors?: string[];
   autoComplete?: string;
   defaultValue?: string;
+  required?: boolean;
+  placeholder?: string;
 }) {
   return (
     <div>
@@ -24,16 +31,25 @@ export function Field({
         type={type}
         autoComplete={autoComplete}
         defaultValue={defaultValue}
-        required
+        required={required}
+        placeholder={placeholder}
         aria-invalid={errors ? true : undefined}
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
+        className={inputClass}
       />
+      <FieldErrors errors={errors} />
+    </div>
+  );
+}
+
+export function FieldErrors({ errors }: { errors?: string[] }) {
+  return (
+    <>
       {errors?.map((message) => (
         <p key={message} className="mt-1 text-sm text-red-600">
           {message}
         </p>
       ))}
-    </div>
+    </>
   );
 }
 

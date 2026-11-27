@@ -21,6 +21,7 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - `src/proxy.ts`: kiểm tra lạc quan theo cookie, chuyển hướng theo vai trò.
 - `src/lib/jwt.ts`, `session.ts`: tạo và đọc phiên. `dal.ts`: `getCurrentUser`, `requireRole` (kiểm tra thật với CSDL).
 - `src/app/actions/`: Server Actions. `src/lib/definitions.ts`: schema Zod.
+- Lớp học: `src/lib/class-code.ts` (sinh mã), `class-rules.ts` (quy tắc vào lớp), `class-schemas.ts` (Zod), `classes.ts` (truy vấn), `src/app/actions/classes.ts` (thao tác). Mọi thao tác của giáo viên đưa `teacherId` vào `where` để không động vào lớp người khác.
 - `prisma/schema.prisma`: theo `docs/02-thiet-ke-csdl.md`. `prisma/seed.ts`: nạp danh sách môn học.
 
 ## Lệnh thường dùng
