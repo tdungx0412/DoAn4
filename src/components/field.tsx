@@ -4,12 +4,14 @@ export function Field({
   type = "text",
   errors,
   autoComplete,
+  defaultValue,
 }: {
   label: string;
   name: string;
   type?: string;
   errors?: string[];
   autoComplete?: string;
+  defaultValue?: string;
 }) {
   return (
     <div>
@@ -21,6 +23,7 @@ export function Field({
         name={name}
         type={type}
         autoComplete={autoComplete}
+        defaultValue={defaultValue}
         required
         aria-invalid={errors ? true : undefined}
         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"

@@ -38,6 +38,8 @@ export type FormState =
         role?: string[];
       };
       message?: string;
+      /** Giữ lại giá trị đã nhập (trừ mật khẩu) vì React xóa form sau mỗi lần gửi. */
+      values?: { name?: string; email?: string; role?: string };
     }
   | undefined;
 

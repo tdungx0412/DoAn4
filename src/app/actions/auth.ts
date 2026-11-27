@@ -13,7 +13,10 @@ const BCRYPT_COST = 10;
 // Dùng khi không tìm thấy email, để thời gian phản hồi không lộ email nào tồn tại.
 const DUMMY_HASH = hashSync("mat-khau-gia-de-chong-do-thoi-gian", BCRYPT_COST);
 
+const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v : "");
+
 export async function register(_state: FormState, formData: FormData): Promise<FormState> {
+  const values = { name: str(formData.get("name")), email: str(formData.get("email")), role: str(formData.get("role")) };
   const parsed = RegisterSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
@@ -22,14 +25,14 @@ export async function register(_state: FormState, formData: FormData): Promise<F
   });
 
   if (!parsed.success) {
-    return { errors: z.flattenError(parsed.error).fieldErrors };
+    return { errors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
   const { name, email, password, role } = parsed.data;
 
   const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
   if (existing) {
-    return { errors: { email: ["Email này đã được đăng ký."] } };
+    return { errors: { email: ["Email này đã được đăng ký."] }, values };
   }
 
   let user;
@@ -41,10 +44,10 @@ export async function register(_state: FormState, formData: FormData): Promise<F
   } catch (error) {
     // Hai người đăng ký cùng email cùng lúc: khóa duy nhất của CSDL chặn lại.
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
-      return { errors: { email: ["Email này đã được đăng ký."] } };
+      return { errors: { email: ["Email này đã được đăng ký."] }, values };
     }
     console.error("Lỗi tạo tài khoản", error);
-    return { message: "Không tạo được tài khoản. Hãy thử lại sau." };
+    return { message: "Không tạo được tài khoản. Hãy thử lại sau.", values };
   }
 
   await createSession(user.id, user.role);
@@ -52,13 +55,14 @@ export async function register(_state: FormState, formData: FormData): Promise<F
 }
 
 export async function login(_state: FormState, formData: FormData): Promise<FormState> {
+  const values = { email: str(formData.get("email")) };
   const parsed = LoginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
   });
 
   if (!parsed.success) {
-    return { errors: z.flattenError(parsed.error).fieldErrors };
+    return { errors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
   const { email, password } = parsed.data;
@@ -69,7 +73,7 @@ export async function login(_state: FormState, formData: FormData): Promise<Form
 
   const ok = await compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) {
-    return { message: "Email hoặc mật khẩu không đúng." };
+    return { message: "Email hoặc mật khẩu không đúng.", values };
   }
 
   await createSession(user.id, user.role);
