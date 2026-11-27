@@ -1,12 +1,36 @@
+import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 
 const ROLE_LABEL = { TEACHER: "Giáo viên", STUDENT: "Học sinh", ADMIN: "Quản trị" } as const;
+type Role = keyof typeof ROLE_LABEL;
 
-export function AppHeader({ name, role }: { name: string; role: keyof typeof ROLE_LABEL }) {
+const NAV: Record<"TEACHER" | "STUDENT", { href: string; label: string }[]> = {
+  TEACHER: [
+    { href: "/teacher", label: "Tổng quan" },
+    { href: "/teacher/classes", label: "Lớp học" },
+  ],
+  STUDENT: [
+    { href: "/student", label: "Tổng quan" },
+    { href: "/student/classes", label: "Lớp của tôi" },
+  ],
+};
+
+export function AppHeader({ name, role }: { name: string; role: Role }) {
+  const links = NAV[role === "STUDENT" ? "STUDENT" : "TEACHER"];
+
   return (
     <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-        <span className="font-bold text-primary">Luyện thi THPT</span>
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <span className="font-bold text-primary">Luyện thi THPT</span>
+          <nav className="flex gap-4 text-sm">
+            {links.map((link) => (
+              <Link key={link.href} href={link.href} className="py-2 font-medium text-slate-600 hover:text-primary">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-right">
             <span className="block font-medium">{name}</span>
