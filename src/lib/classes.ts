@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { finalizeAttempt } from "@/lib/attempts";
 
 /** Danh sách lớp của một giáo viên (chỉ lớp của chính họ). */
 export async function listTeacherClasses(teacherId: string, includeArchived = false) {
@@ -59,4 +60,50 @@ export async function listStudentClasses(studentId: string) {
 
 export async function listSubjects() {
   return db.subject.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
+}
+
+/**
+ * Các bài được giao trong một lớp, kèm các lượt làm của CHÍNH học sinh này.
+ * Chỉ thành viên đã được duyệt mới xem được (người khác nhận null, như không tồn tại).
+ */
+export async function getStudentClassDetail(studentId: string, classId: string, now: Date = new Date()) {
+  const membership = await db.classMember.findUnique({
+    where: { classId_studentId: { classId, studentId } },
+    select: {
+      status: true,
+      class: { select: { id: true, name: true, schoolYear: true, isArchived: true, subject: { select: { name: true } }, teacher: { select: { name: true } } } },
+    },
+  });
+  if (!membership || membership.status !== "APPROVED") return null;
+
+  const load = () =>
+    db.assignment.findMany({
+      where: { classId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        isActive: true,
+        openAt: true,
+        closeAt: true,
+        durationMin: true,
+        maxAttempts: true,
+        exam: { select: { title: true, _count: { select: { questions: true } } } },
+        attempts: {
+          where: { studentId },
+          orderBy: { attemptNo: "asc" },
+          select: { id: true, status: true, score: true, attemptNo: true, deadlineAt: true },
+        },
+      },
+    });
+
+  let assignments = await load();
+
+  // Lượt làm dở đã quá hạn thì chốt luôn để học sinh thấy điểm thay vì "đang làm".
+  const overdue = assignments.flatMap((a) => a.attempts.filter((t) => t.status === "IN_PROGRESS" && now >= t.deadlineAt));
+  if (overdue.length > 0) {
+    for (const t of overdue) await finalizeAttempt(t.id, now);
+    assignments = await load();
+  }
+
+  return { class: membership.class, assignments };
 }

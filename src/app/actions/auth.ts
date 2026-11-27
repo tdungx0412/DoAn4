@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { LoginSchema, RegisterSchema, type FormState } from "@/lib/definitions";
 import { createSession, deleteSession } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
+import { safeNextPath } from "@/lib/safe-redirect";
 
 const BCRYPT_COST = 10;
 
@@ -51,7 +52,8 @@ export async function register(_state: FormState, formData: FormData): Promise<F
   }
 
   await createSession(user.id, user.role);
-  redirect(homePathForRole(user.role));
+  // Quay lại trang đang định vào (ví dụ link bài thi) nếu đường dẫn an toàn, không thì về trang chủ của vai trò.
+  redirect(safeNextPath(formData.get("next")) ?? homePathForRole(user.role));
 }
 
 export async function login(_state: FormState, formData: FormData): Promise<FormState> {
@@ -77,7 +79,8 @@ export async function login(_state: FormState, formData: FormData): Promise<Form
   }
 
   await createSession(user.id, user.role);
-  redirect(homePathForRole(user.role));
+  // Quay lại trang đang định vào (ví dụ link bài thi) nếu đường dẫn an toàn, không thì về trang chủ của vai trò.
+  redirect(safeNextPath(formData.get("next")) ?? homePathForRole(user.role));
 }
 
 export async function logout() {

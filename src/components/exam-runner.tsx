@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { saveAnswerAction, submitAttemptAction, type SaveAnswerResult } from "@/app/actions/attempts";
+import { recordTabLeaveAction, saveAnswerAction, submitAttemptAction, type SaveAnswerResult } from "@/app/actions/attempts";
 import { MathText } from "@/components/math-text";
 import { QuestionInput, type AnswerValue } from "@/components/question-input";
 import { btnPrimary, btnSecondary, card } from "@/components/ui";
@@ -161,6 +161,20 @@ export function ExamRunner({ view }: { view: AttemptView }) {
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
   }, []);
+
+  // Ghi nhận mỗi lần học sinh rời khỏi tab làm bài (chỉ ghi nhận để giáo viên tham khảo, không khóa bài).
+  useEffect(() => {
+    let last = 0;
+    const onVisibility = () => {
+      if (document.visibilityState !== "hidden" || finished.current) return;
+      const now = Date.now();
+      if (now - last < 1000) return; // một lần chuyển tab có thể phát nhiều sự kiện liên tiếp
+      last = now;
+      void recordTabLeaveAction(attemptId).catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [attemptId]);
 
   // Cảnh báo khi đóng trang lúc còn đáp án chưa gửi được.
   useEffect(() => {
@@ -401,6 +415,9 @@ export function ExamRunner({ view }: { view: AttemptView }) {
           </ul>
           <p className="text-sm text-slate-600">
             Đã làm {questions.length - unanswered}/{questions.length} câu
+          </p>
+          <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
+            Hệ thống ghi nhận số lần bạn rời khỏi trang làm bài để giáo viên tham khảo.
           </p>
         </aside>
       </main>

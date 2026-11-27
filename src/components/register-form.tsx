@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { register } from "@/app/actions/auth";
 import { Field } from "@/components/field";
+import { withNext } from "@/lib/safe-redirect";
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next: string | null }) {
   const [state, action, pending] = useActionState(register, undefined);
 
   return (
     <form action={action} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       {state?.message && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {state.message}
@@ -53,7 +55,7 @@ export function RegisterForm() {
       </button>
       <p className="text-center text-sm text-slate-600">
         Đã có tài khoản?{" "}
-        <Link href="/login" className="font-medium text-primary hover:underline">
+        <Link href={withNext("/login", next)} className="font-medium text-primary hover:underline">
           Đăng nhập
         </Link>
       </p>
