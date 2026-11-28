@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CopyButton } from "@/components/copy-button";
-import { btnDanger, btnSecondary, card } from "@/components/ui";
+import { btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { setAssignmentActive } from "@/app/actions/assignments";
 import { SHOW_ANSWERS_LABEL } from "@/lib/assignment-schemas";
 import { assignmentStatus, STATUS_LABEL } from "@/lib/assignment-status";
@@ -69,9 +69,16 @@ export default async function AssignmentPage({ params }: PageProps<"/teacher/ass
           <p className="mt-2 break-all text-sm text-slate-600">
             Link: <span className="font-mono">{joinPath}</span>
           </p>
-          <p className="mt-2 text-sm text-slate-500">
-            Trang để học sinh nhập mã và làm bài sẽ được làm ở giai đoạn sau, nên mã và link này chưa dùng được ngay.
-          </p>
+        </section>
+
+        <section aria-label="Kết quả" className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+          <div>
+            <h2 className="text-lg font-semibold">Kết quả</h2>
+            <p className="text-sm text-slate-600">{a._count.attempts} lượt làm. Xem bảng điểm và thống kê từng câu.</p>
+          </div>
+          <Link href={`/teacher/assignments/${a.id}/results`} className={btnPrimary}>
+            Xem bảng điểm
+          </Link>
         </section>
 
         <section aria-label="Trạng thái" className={card}>
