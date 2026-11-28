@@ -272,6 +272,9 @@ export function QuestionForm({
           onChange={(e) => setExplanation(e.target.value)}
           className={inputClass}
         />
+        <p className="mt-1 text-sm text-slate-500">
+          Nếu bài giao bật xáo trộn đáp án, thứ tự A, B, C, D của học sinh sẽ khác bản gốc. Hãy nêu nội dung đáp án thay vì chữ cái (viết &quot;vì x² = 9&quot; chứ không viết &quot;chọn B&quot;).
+        </p>
         <FieldErrors errors={errors.explanation} />
         {explanation.trim() && (
           <div className="mt-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">

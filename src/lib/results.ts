@@ -1,0 +1,120 @@
+import "server-only";
+import { db } from "@/lib/db";
+import { answersVisibility, type AnswersVisibility } from "@/lib/answer-visibility";
+import { assignmentStatus } from "@/lib/assignment-status";
+import { finalizeAttempt } from "@/lib/attempts";
+import { isExpired } from "@/lib/attempt-rules";
+import { buildReview, type ReviewAnswer, type ReviewItem } from "@/lib/review";
+
+// Học sinh chỉ chạm được vào lượt làm của chính mình: mọi truy vấn đều gắn studentId.
+
+const attemptSelect = {
+  id: true,
+  status: true,
+  deadlineAt: true,
+  score: true,
+  attemptNo: true,
+  submittedAt: true,
+  questionOrder: true,
+  assignment: {
+    select: {
+      examId: true,
+      isActive: true,
+      openAt: true,
+      closeAt: true,
+      showAnswers: true,
+      shuffleOptions: true,
+      exam: { select: { title: true } },
+    },
+  },
+} as const;
+
+export type ReviewAccess = { visibility: AnswersVisibility; closeAt: Date | null };
+
+/** Học sinh được xem đáp án của lượt đã nộp này chưa (chưa nộp hoặc không phải của mình thì trả null). */
+export async function getReviewAccess(studentId: string, attemptId: string, now: Date = new Date()): Promise<ReviewAccess | null> {
+  const attempt = await db.attempt.findFirst({ where: { id: attemptId, studentId }, select: attemptSelect });
+  if (!attempt || attempt.status !== "SUBMITTED") return null;
+  const status = assignmentStatus(attempt.assignment, now);
+  return { visibility: answersVisibility(attempt.assignment.showAnswers, status), closeAt: attempt.assignment.closeAt };
+}
+
+export type ReviewResult =
+  | { kind: "not-found" }
+  | { kind: "in-progress" }
+  | { kind: "hidden"; visibility: Exclude<AnswersVisibility, { kind: "available" }>; closeAt: Date | null; title: string }
+  | { kind: "ready"; title: string; attemptNo: number; score: number; submittedAt: Date | null; items: ReviewItem[] };
+
+/**
+ * Dữ liệu xem lại một lượt đã nộp. Đáp án đúng, giải thích chỉ được ĐỌC ra khỏi CSDL sau khi
+ * `answersVisibility` cho phép; nếu chưa được phép thì hàm trả về sớm và không truy vấn chúng.
+ */
+export async function getAttemptReview(studentId: string, attemptId: string, now: Date = new Date()): Promise<ReviewResult> {
+  let attempt = await db.attempt.findFirst({ where: { id: attemptId, studentId }, select: attemptSelect });
+  if (!attempt) return { kind: "not-found" };
+
+  if (attempt.status === "IN_PROGRESS") {
+    if (!isExpired(attempt.deadlineAt, now)) return { kind: "in-progress" };
+    await finalizeAttempt(attemptId, now); // quá hạn mà chưa ai chốt thì chốt luôn
+    attempt = await db.attempt.findFirst({ where: { id: attemptId, studentId }, select: attemptSelect });
+    if (!attempt || attempt.status !== "SUBMITTED") return { kind: "not-found" };
+  }
+
+  const title = attempt.assignment.exam.title;
+  const visibility = answersVisibility(attempt.assignment.showAnswers, assignmentStatus(attempt.assignment, now));
+  if (visibility.kind !== "available") {
+    return { kind: "hidden", visibility, closeAt: attempt.assignment.closeAt, title };
+  }
+
+  const [rows, answers] = await Promise.all([
+    db.examQuestion.findMany({
+      where: { examId: attempt.assignment.examId },
+      orderBy: { position: "asc" },
+      select: {
+        points: true,
+        question: {
+          select: {
+            id: true,
+            type: true,
+            content: true,
+            imageUrl: true,
+            explanation: true,
+            correctText: true,
+            options: { orderBy: { label: "asc" }, select: { id: true, label: true, content: true, isCorrect: true } },
+          },
+        },
+      },
+    }),
+    db.answer.findMany({ where: { attemptId }, select: { questionId: true, selected: true, textAnswer: true, score: true, isCorrect: true } }),
+  ]);
+
+  const answerMap: Record<string, ReviewAnswer> = {};
+  for (const a of answers) {
+    answerMap[a.questionId] = { selected: a.selected, textAnswer: a.textAnswer, score: a.score, isCorrect: a.isCorrect };
+  }
+  const order = Array.isArray(attempt.questionOrder) ? attempt.questionOrder.filter((x): x is string => typeof x === "string") : null;
+
+  return {
+    kind: "ready",
+    title,
+    attemptNo: attempt.attemptNo,
+    score: attempt.score ?? 0,
+    submittedAt: attempt.submittedAt,
+    items: buildReview(rows, answerMap, order, attempt.assignment.shuffleOptions, attempt.id),
+  };
+}
+
+/** Mọi lượt đã nộp của học sinh, mới nhất trước. */
+export async function listStudentHistory(studentId: string) {
+  return db.attempt.findMany({
+    where: { studentId, status: "SUBMITTED" },
+    orderBy: { submittedAt: "desc" },
+    select: {
+      id: true,
+      attemptNo: true,
+      score: true,
+      submittedAt: true,
+      assignment: { select: { exam: { select: { title: true } }, class: { select: { name: true } } } },
+    },
+  });
+}

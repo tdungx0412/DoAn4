@@ -28,8 +28,31 @@ type SourceRow = {
 const SINGLE_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 /**
+ * Thứ tự đáp án hiển thị cho một câu. Câu chọn 1 có bật xáo trộn thì xáo theo hạt giống (lượt làm + câu),
+ * nhãn A, B, C, D đánh lại theo VỊ TRÍ mới; đáp án vẫn nhận biết bằng id. Dùng chung cho lúc làm bài
+ * và lúc xem lại để hai bên luôn ra cùng thứ tự và cùng nhãn.
+ */
+export function displayOptions<T extends { id: string; label: string }>(
+  options: readonly T[],
+  type: ViewQuestion["type"],
+  shuffleOptions: boolean,
+  attemptId: string,
+  questionId: string,
+): T[] {
+  if (type !== "SINGLE_CHOICE" || !shuffleOptions) return [...options];
+  return seededShuffle(options, `${attemptId}:${questionId}`).map((o, i) => ({ ...o, label: SINGLE_LETTERS[i] ?? o.label }));
+}
+
+/** Câu theo thứ tự đã lưu của lượt làm; câu thiếu trong thứ tự vẫn hiện (đặt cuối), id lạ bị bỏ. */
+export function orderQuestionIds(rowIds: readonly string[], order: readonly string[] | null): string[] {
+  const known = new Set(rowIds);
+  const chosen = (order ?? []).filter((id) => known.has(id));
+  const seen = new Set(chosen);
+  return [...chosen, ...rowIds.filter((id) => !seen.has(id))];
+}
+
+/**
  * Sắp câu hỏi theo thứ tự đã lưu của lượt làm và (nếu bật) xáo thứ tự đáp án của câu chọn 1.
- * Nhãn A, B, C, D của câu chọn 1 hiển thị theo VỊ TRÍ mới; đáp án vẫn lưu theo id nên không lệch.
  */
 export function buildQuestionViews(
   rows: readonly SourceRow[],
@@ -38,32 +61,21 @@ export function buildQuestionViews(
   attemptId: string,
 ): ViewQuestion[] {
   const byId = new Map(rows.map((r) => [r.question.id, r]));
-  const orderedIds = [
-    ...(order ?? []).filter((id) => byId.has(id)),
-    // Câu nào không có trong thứ tự đã lưu (không nên xảy ra) vẫn hiện, đặt cuối.
-    ...rows.map((r) => r.question.id).filter((id) => !(order ?? []).includes(id)),
-  ];
+  const orderedIds = orderQuestionIds(rows.map((r) => r.question.id), order);
 
   return orderedIds.map((id) => {
     const row = byId.get(id)!;
     const q = row.question;
+    // Chỉ chép đúng các trường được phép (danh sách trắng), không bao giờ có isCorrect.
+    const options = displayOptions(
+      q.options.map((o) => ({ id: o.id, label: o.label, content: o.content })),
+      q.type,
+      shuffleOptions,
+      attemptId,
+      q.id,
+    );
 
-    let options = q.options.map((o) => ({ id: o.id, label: o.label, content: o.content }));
-    if (q.type === "SINGLE_CHOICE" && shuffleOptions) {
-      options = seededShuffle(options, `${attemptId}:${q.id}`).map((o, i) => ({
-        ...o,
-        label: SINGLE_LETTERS[i] ?? o.label,
-      }));
-    }
-
-    return {
-      id: q.id,
-      type: q.type,
-      content: q.content,
-      imageUrl: q.imageUrl,
-      points: row.points,
-      options,
-    };
+    return { id: q.id, type: q.type, content: q.content, imageUrl: q.imageUrl, points: row.points, options };
   });
 }
 
