@@ -16,7 +16,7 @@ export default async function StudentClassesPage() {
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
         <h1 className="text-2xl font-bold">Lớp của tôi</h1>
 
         <section aria-label="Vào lớp" className={card}>

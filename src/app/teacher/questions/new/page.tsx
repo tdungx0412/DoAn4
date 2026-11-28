@@ -15,7 +15,7 @@ export default async function NewQuestionPage() {
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-8">
         <Link href="/teacher/questions" className="text-sm text-primary hover:underline">
           ← Ngân hàng câu hỏi
         </Link>

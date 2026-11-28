@@ -15,7 +15,7 @@ export default async function StudentResultsPage() {
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
         <h1 className="text-2xl font-bold">Lịch sử làm bài</h1>
 
         {history.length === 0 ? (

@@ -1,19 +1,19 @@
-import Link from "next/link";
 import { logout } from "@/app/actions/auth";
+import { NavLinks } from "@/components/nav-links";
 
 const ROLE_LABEL = { TEACHER: "Giáo viên", STUDENT: "Học sinh", ADMIN: "Quản trị" } as const;
 type Role = keyof typeof ROLE_LABEL;
 
-const NAV: Record<"TEACHER" | "STUDENT", { href: string; label: string }[]> = {
+const NAV: Record<"TEACHER" | "STUDENT", { href: string; label: string; exact?: boolean }[]> = {
   TEACHER: [
-    { href: "/teacher", label: "Tổng quan" },
+    { href: "/teacher", label: "Tổng quan", exact: true },
     { href: "/teacher/classes", label: "Lớp học" },
     { href: "/teacher/questions", label: "Câu hỏi" },
     { href: "/teacher/exams", label: "Đề thi" },
     { href: "/teacher/assignments", label: "Bài giao" },
   ],
   STUDENT: [
-    { href: "/student", label: "Tổng quan" },
+    { href: "/student", label: "Tổng quan", exact: true },
     { href: "/student/classes", label: "Lớp của tôi" },
     { href: "/student/results", label: "Kết quả" },
     { href: "/join", label: "Vào bài" },
@@ -25,16 +25,16 @@ export function AppHeader({ name, role }: { name: string; role: Role }) {
 
   return (
     <header className="border-b border-slate-200 bg-white">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-medium focus:text-primary focus:shadow"
+      >
+        Bỏ qua đến nội dung chính
+      </a>
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           <span className="font-bold text-primary">Luyện thi THPT</span>
-          <nav className="flex gap-4 text-sm">
-            {links.map((link) => (
-              <Link key={link.href} href={link.href} className="py-2 font-medium text-slate-600 hover:text-primary">
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+          <NavLinks items={links} />
         </div>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-right">

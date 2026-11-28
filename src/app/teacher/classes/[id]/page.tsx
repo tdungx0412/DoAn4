@@ -30,7 +30,7 @@ export default async function TeacherClassPage({ params }: PageProps<"/teacher/c
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
         <div>
           <Link href="/teacher/classes" className="text-sm text-primary hover:underline">
             ← Tất cả lớp

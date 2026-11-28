@@ -21,7 +21,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
     // Sau khi đăng nhập hoặc đăng ký xong, quay lại đúng trang này (kèm mã bài nếu có).
     const back = `/join${code.trim() ? `?code=${encodeURIComponent(code.trim().slice(0, 12))}` : ""}`;
     return (
-      <main className="flex flex-1 items-center justify-center px-4 py-10">
+      <main id="main" className="flex flex-1 items-center justify-center px-4 py-10">
         <div className={`${card} w-full max-w-md space-y-4 text-center`}>
           <h1 className="text-2xl font-bold">Vào bài thi</h1>
           <p className="text-slate-600">Bạn cần đăng nhập bằng tài khoản học sinh để làm bài.</p>
@@ -42,7 +42,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
     return (
       <>
         <AppHeader name={user.name} role={user.role} />
-        <main className="mx-auto w-full max-w-md flex-1 px-4 py-10">
+        <main id="main" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
           <p className={`${card} text-slate-700`}>
             Tài khoản giáo viên không làm bài được. Hãy dùng tài khoản học sinh, hoặc xem trước đề trong mục Đề thi.
           </p>
@@ -61,7 +61,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-xl flex-1 space-y-6 px-4 py-8">
         <h1 className="text-2xl font-bold">Vào bài thi</h1>
 
         <form method="get" className={`${card} space-y-3`}>
