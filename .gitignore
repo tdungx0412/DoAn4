@@ -47,3 +47,6 @@ next-env.d.ts
 
 # Ảnh người dùng tải lên (phát triển cục bộ)
 /uploads/
+
+# Script thu tam (tao du lieu thu, don dep): khong commit
+/prisma/_*.ts
