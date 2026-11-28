@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
 import { generateCode } from "@/lib/class-code";
 import { canJoinClass, decideJoin } from "@/lib/class-rules";
+import { limiter, RULES, tooManyMessage } from "@/lib/rate-limit";
 import { ClassSchema, JoinClassSchema, type ClassFormState } from "@/lib/class-schemas";
 
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v : "");
@@ -147,12 +148,18 @@ export async function joinClass(_state: ClassFormState, formData: FormData): Pro
   const parsed = JoinClassSchema.safeParse({ code: formData.get("code") });
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
 
+  // Chống dò mã lớp: nhập sai quá nhiều lần thì phải đợi.
+  const guessKey = `code-guess:${user.id}`;
+  const gate = limiter.check(guessKey, RULES.codeGuess);
+  if (gate.blocked) return { message: tooManyMessage(gate.retryAfterMs), values };
+
   const cls = await db.class.findUnique({
     where: { joinCode: parsed.data.code },
     select: { id: true, name: true, autoApprove: true, joinEnabled: true, isArchived: true },
   });
   // Cùng một thông báo cho mã sai và lớp không nhận thành viên, để không dò được lớp nào tồn tại.
   if (!cls || !canJoinClass(cls)) {
+    limiter.record(guessKey, RULES.codeGuess);
     return { message: "Mã lớp không đúng hoặc lớp hiện không nhận thành viên.", values };
   }
 

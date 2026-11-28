@@ -7,6 +7,7 @@ import { STATUS_LABEL } from "@/lib/assignment-status";
 import { getJoinInfo } from "@/lib/attempts";
 import { getCurrentUser } from "@/lib/dal";
 import { formatVn } from "@/lib/datetime";
+import { limiter, RULES, tooManyMessage } from "@/lib/rate-limit";
 import { withNext } from "@/lib/safe-redirect";
 
 export const metadata = { title: "Vào bài | Luyện thi THPT" };
@@ -50,7 +51,12 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
     );
   }
 
-  const info = code.trim() ? await getJoinInfo(user.id, code) : null;
+  // Chống dò mã bài: tra mã sai quá nhiều lần thì phải đợi (dùng chung bộ đếm với nhập mã lớp).
+  const guessKey = `code-guess:${user.id}`;
+  const gate = limiter.check(guessKey, RULES.codeGuess);
+  const throttled = code.trim() !== "" && gate.blocked;
+  const info = code.trim() && !throttled ? await getJoinInfo(user.id, code) : null;
+  if (info?.kind === "not-found") limiter.record(guessKey, RULES.codeGuess);
 
   return (
     <>
@@ -79,6 +85,12 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
             </button>
           </div>
         </form>
+
+        {throttled && (
+          <p role="alert" className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
+            {tooManyMessage(gate.retryAfterMs)}
+          </p>
+        )}
 
         {info?.kind === "not-found" && (
           <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-red-700">

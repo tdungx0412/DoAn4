@@ -2,11 +2,13 @@
 
 import { hash, hashSync, compare } from "bcryptjs";
 import * as z from "zod";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { LoginSchema, RegisterSchema, type FormState } from "@/lib/definitions";
 import { createSession, deleteSession } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
+import { clientIp, limiter, RULES, tooManyMessage } from "@/lib/rate-limit";
 import { safeNextPath } from "@/lib/safe-redirect";
 
 const BCRYPT_COST = 10;
@@ -30,6 +32,12 @@ export async function register(_state: FormState, formData: FormData): Promise<F
   }
 
   const { name, email, password, role } = parsed.data;
+
+  // Chống tạo tài khoản hàng loạt: mỗi địa chỉ IP chỉ đăng ký được vài lần mỗi giờ.
+  const ipKey = `register:${clientIp(await headers())}`;
+  const gate = limiter.check(ipKey, RULES.register);
+  if (gate.blocked) return { message: tooManyMessage(gate.retryAfterMs), values };
+  limiter.record(ipKey, RULES.register);
 
   const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
   if (existing) {
@@ -68,6 +76,14 @@ export async function login(_state: FormState, formData: FormData): Promise<Form
   }
 
   const { email, password } = parsed.data;
+
+  // Chặn sớm (trước cả truy vấn CSDL và băm mật khẩu) nếu email hoặc địa chỉ IP đã thất bại quá nhiều lần.
+  // Khóa theo email giữ nguyên tác dụng dù kẻ tấn công giả header x-forwarded-for để đổi IP.
+  const emailKey = `login:email:${email}`;
+  const ipKey = `login:ip:${clientIp(await headers())}`;
+  const blocked = [limiter.check(emailKey, RULES.loginEmail), limiter.check(ipKey, RULES.loginIp)].find((g) => g.blocked);
+  if (blocked) return { message: tooManyMessage(blocked.retryAfterMs), values };
+
   const user = await db.user.findUnique({
     where: { email },
     select: { id: true, role: true, passwordHash: true },
@@ -75,9 +91,12 @@ export async function login(_state: FormState, formData: FormData): Promise<Form
 
   const ok = await compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) {
+    limiter.record(emailKey, RULES.loginEmail);
+    limiter.record(ipKey, RULES.loginIp);
     return { message: "Email hoặc mật khẩu không đúng.", values };
   }
 
+  limiter.reset(emailKey); // đăng nhập đúng thì xóa các lần sai trước đó của tài khoản này
   await createSession(user.id, user.role);
   // Quay lại trang đang định vào (ví dụ link bài thi) nếu đường dẫn an toàn, không thì về trang chủ của vai trò.
   redirect(safeNextPath(formData.get("next")) ?? homePathForRole(user.role));
