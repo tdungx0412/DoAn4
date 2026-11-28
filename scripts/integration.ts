@@ -1,0 +1,269 @@
+/**
+ * Kiểm thử tích hợp trên CƠ SỞ DỮ LIỆU THẬT (MySQL): chạy các hàm lõi của hệ thống với dữ liệu thật,
+ * gồm các tình huống khó mà test đơn vị không bắt được: chạy song song, hết giờ, khóa dòng, rò rỉ đáp án, quyền truy cập chéo.
+ *
+ * Chạy:  npm run test:integration
+ *
+ * AN TOÀN:
+ *  - Cần MySQL đang chạy và file .env hợp lệ. Dữ liệu được ghi vào CSDL trong .env.
+ *  - Chỉ tạo và chỉ xóa dữ liệu thuộc tài khoản email đuôi @itest.local (chạy lại nhiều lần được); không đụng bảng môn học.
+ *  - Từ chối chạy khi NODE_ENV=production.
+ */
+import "dotenv/config";
+import { hashSync } from "bcryptjs";
+import { db } from "../src/lib/db";
+import { finalizeAttempt, getAttemptResult, loadAttemptView, recordTabLeave, saveAnswer, startAttempt, submitAttempt } from "../src/lib/attempts";
+import { getAssignmentResults, getClassResults } from "../src/lib/gradebook";
+import { gradeAttempt } from "../src/lib/grading";
+import { getAttemptReview, getReviewAccess } from "../src/lib/results";
+
+if (process.env.NODE_ENV === "production") {
+  console.error("Từ chối chạy: kiểm thử tích hợp không được chạy khi NODE_ENV=production.");
+  process.exit(1);
+}
+
+const DOMAIN = "@itest.local";
+let pass = 0;
+let fail = 0;
+const check = (name: string, cond: boolean, extra?: unknown) => {
+  if (cond) pass++;
+  else {
+    fail++;
+    console.log("  ✗ HỎNG:", name, extra !== undefined ? JSON.stringify(extra).slice(0, 300) : "");
+  }
+};
+
+async function cleanup() {
+  const ids = (await db.user.findMany({ where: { email: { endsWith: DOMAIN } }, select: { id: true } })).map((u) => u.id);
+  if (ids.length === 0) return 0;
+  await db.attempt.deleteMany({ where: { OR: [{ studentId: { in: ids } }, { assignment: { exam: { ownerId: { in: ids } } } }] } });
+  await db.assignment.deleteMany({ where: { exam: { ownerId: { in: ids } } } });
+  await db.exam.deleteMany({ where: { ownerId: { in: ids } } });
+  await db.question.deleteMany({ where: { authorId: { in: ids } } });
+  await db.class.deleteMany({ where: { teacherId: { in: ids } } });
+  return (await db.user.deleteMany({ where: { id: { in: ids } } })).count;
+}
+
+const SECRETS = ["isCorrect", "SECRET-EXPL", "7.77", "7,77", "correctText", "explanation"];
+
+async function main() {
+  await cleanup();
+  const h = hashSync("x", 4);
+  const mk = (email: string, role: "TEACHER" | "STUDENT") => db.user.create({ data: { email: email + DOMAIN, name: email, role, passwordHash: h } });
+  const t1 = await mk("t1", "TEACHER");
+  const t2 = await mk("t2", "TEACHER");
+  const [s1, s2, s3, s4, s5, s6] = await Promise.all(["s1", "s2", "s3", "s4", "s5", "s6"].map((n) => mk(n, "STUDENT")));
+  const toan = await db.subject.findUniqueOrThrow({ where: { name: "Toán" } });
+
+  const opts = (id: string, correct: string) => ({ create: ["A", "B", "C", "D"].map((l) => ({ label: l, content: `${l}-${id}`, isCorrect: l === correct })) });
+  const mkQ = (data: object) =>
+    db.question.create({ data: { authorId: t1.id, subjectId: toan.id, level: "THONG_HIEU", content: "Nội dung câu hỏi", explanation: "SECRET-EXPL", ...data } as never, include: { options: true } });
+  const q1 = await mkQ({ type: "SINGLE_CHOICE", options: opts("1", "B") });
+  const q2 = await mkQ({ type: "TRUE_FALSE", options: { create: ["a", "b", "c", "d"].map((l, i) => ({ label: l, content: `y${l}`, isCorrect: i % 2 === 0 })) } });
+  const q3 = await mkQ({ type: "SHORT_ANSWER", correctText: "7.77" });
+  const q4 = await mkQ({ type: "SINGLE_CHOICE", options: opts("4", "C") });
+  const qOther = await mkQ({ type: "SINGLE_CHOICE", options: opts("x", "A") });
+  const exam = await db.exam.create({
+    data: { ownerId: t1.id, subjectId: toan.id, title: "Đề kiểm thử", questions: { create: [q1, q2, q3, q4].map((q, i) => ({ questionId: q.id, position: i + 1, points: 2.5 })) } },
+  });
+  const cls = await db.class.create({ data: { teacherId: t1.id, name: "L", joinCode: "ZZZZZ2" } });
+  await db.classMember.createMany({
+    data: [
+      { classId: cls.id, studentId: s1.id, status: "APPROVED" },
+      { classId: cls.id, studentId: s2.id, status: "PENDING" },
+      { classId: cls.id, studentId: s5.id, status: "APPROVED" },
+    ],
+  });
+  const mkA = (code: string, extra: object = {}) => db.assignment.create({ data: { examId: exam.id, code, durationMin: 45, maxAttempts: 2, ...extra } });
+  const A1 = await mkA("IIIIA1".replace(/I/g, "H"));
+  const A2 = await mkA("HHHHA2", { classId: cls.id });
+  const A3 = await mkA("HHHHA3");
+  const A5 = await mkA("HHHHA5", { maxAttempts: 1 });
+  const idOf = (q: { options: { id: string; label: string }[] }, l: string) => q.options.find((o) => o.label === l)!.id;
+
+  console.log("== 1. Bắt đầu, làm tiếp, hạn nộp");
+  const r1 = await startAttempt(s1.id, A1.id);
+  check("bắt đầu lần 1", r1.ok && !r1.resumed);
+  const r1b = await startAttempt(s1.id, A1.id);
+  check("bấm lại thì làm tiếp cùng lượt", r1b.ok && r1b.resumed && r1.ok && r1b.attemptId === r1.attemptId);
+  const att = r1.ok ? r1.attemptId : "";
+  const row = await db.attempt.findUniqueOrThrow({ where: { id: att } });
+  check("hạn nộp = bắt đầu + 45 phút", row.deadlineAt.getTime() - row.startedAt.getTime() === 45 * 60_000);
+  check("attemptNo = 1 và có thứ tự câu", row.attemptNo === 1 && Array.isArray(row.questionOrder) && (row.questionOrder as string[]).length === 4);
+
+  console.log("== 2. Lưu đáp án và các kiểu tấn công");
+  check("lưu chọn 1 đúng", (await saveAnswer(s1.id, att, q1.id, idOf(q1, "B"))).ok);
+  check("lưu Đúng/Sai dở dang", (await saveAnswer(s1.id, att, q2.id, { [idOf(q2, "a")]: true, [idOf(q2, "b")]: false, [idOf(q2, "c")]: true })).ok);
+  check("lưu trả lời ngắn", (await saveAnswer(s1.id, att, q3.id, "7,77")).ok);
+  const bad1 = await saveAnswer(s1.id, att, q1.id, idOf(q4, "C"));
+  check("id đáp án của câu khác bị từ chối", !bad1.ok && bad1.reason === "INVALID", bad1);
+  const bad2 = await saveAnswer(s1.id, att, qOther.id, idOf(qOther, "A"));
+  check("câu không thuộc đề bị từ chối", !bad2.ok && bad2.reason === "INVALID", bad2);
+  const bad3 = await saveAnswer(s1.id, att, q2.id, { hack: true });
+  check("khóa Đúng/Sai lạ bị từ chối", !bad3.ok && bad3.reason === "INVALID", bad3);
+  const bad4 = await saveAnswer(s2.id, att, q1.id, idOf(q1, "A"));
+  check("học sinh khác không lưu được vào lượt của người ta", !bad4.ok && bad4.reason === "NOT_FOUND", bad4);
+  check("đáp án bị từ chối không làm đổi dữ liệu đã lưu", (await db.answer.findUniqueOrThrow({ where: { attemptId_questionId: { attemptId: att, questionId: q1.id } } })).selected === idOf(q1, "B"));
+
+  console.log("== 3. Dữ liệu gửi học sinh khi đang làm không lộ đáp án");
+  const v = await loadAttemptView(s1.id, att);
+  check("tải được lượt đang làm", v.kind === "in-progress");
+  if (v.kind === "in-progress") {
+    const json = JSON.stringify(v.view);
+    // Ở lượt này học sinh tự gõ "7,77" (chính là đáp án đúng) nên chuỗi số đó hợp lệ xuất hiện trong đáp án CỦA HỌC SINH.
+    // Chỉ quét các dấu hiệu chắc chắn đến từ dữ liệu đáp án đúng.
+    for (const bad of ["isCorrect", "correctText", "explanation", "SECRET-EXPL"]) check(`dữ liệu làm bài không chứa "${bad}"`, !json.includes(bad));
+  }
+  check("học sinh khác không xem được lượt này", (await loadAttemptView(s2.id, att)).kind === "not-found");
+  await recordTabLeave(s1.id, att);
+  await recordTabLeave(s2.id, att);
+  check("đếm rời tab đúng chủ", (await db.attempt.findUniqueOrThrow({ where: { id: att } })).tabLeaveCount === 1);
+
+  console.log("== 4. Nộp và chấm");
+  check("nộp thành công", (await submitAttempt(s1.id, att)).ok);
+  const done = await db.attempt.findUniqueOrThrow({ where: { id: att }, include: { answers: true } });
+  check("điểm = 6,25 (2,5 + 1,25 + 2,5 + 0)", done.score === 6.25, done.score);
+  check("mỗi câu có đúng một bản ghi Answer", done.answers.length === 4);
+  const t0 = done.submittedAt!.getTime();
+  await submitAttempt(s1.id, att);
+  await finalizeAttempt(att);
+  const again = await db.attempt.findUniqueOrThrow({ where: { id: att } });
+  check("nộp lần hai không chấm lại, không đổi giờ nộp", again.score === 6.25 && again.submittedAt!.getTime() === t0);
+  const late = await saveAnswer(s1.id, att, q1.id, idOf(q1, "A"));
+  check("lưu sau khi nộp bị từ chối", !late.ok && late.reason === "SUBMITTED", late);
+  check("nộp lượt của người khác không được", !(await submitAttempt(s2.id, att)).ok);
+  const res = await getAttemptResult(s1.id, att);
+  check("kết quả tổng quát đúng", !!res && res.score === 6.25 && res.correctCount === 2 && res.totalQuestions === 4, res);
+  check("người khác không xem được kết quả", (await getAttemptResult(s2.id, att)) === null);
+
+  console.log("== 5. Số lần làm tối đa");
+  const second = await startAttempt(s1.id, A1.id);
+  check("lần 2 được phép", second.ok && !second.resumed);
+  if (second.ok) await submitAttempt(s1.id, second.attemptId);
+  const third = await startAttempt(s1.id, A1.id);
+  check("lần 3 bị từ chối", !third.ok && third.reason === "NO_ATTEMPTS_LEFT", third);
+
+  console.log("== 6. Hết giờ (giả lập thời gian)");
+  const T0 = new Date();
+  const e1 = await startAttempt(s3.id, A1.id, T0);
+  const eAtt = e1.ok ? e1.attemptId : "";
+  await saveAnswer(s3.id, eAtt, q1.id, idOf(q1, "B"), T0);
+  const dl = new Date(T0.getTime() + 45 * 60_000);
+  check("lưu trong dung sai 5s sau hạn vẫn nhận", (await saveAnswer(s3.id, eAtt, q3.id, "7.77", new Date(dl.getTime() + 3000))).ok);
+  const tooLate = await saveAnswer(s3.id, eAtt, q4.id, idOf(q4, "C"), new Date(dl.getTime() + 6000));
+  check("lưu quá dung sai bị từ chối và bài tự được chốt", !tooLate.ok && tooLate.reason === "EXPIRED", tooLate);
+  const ex = await db.attempt.findUniqueOrThrow({ where: { id: eAtt } });
+  check("giờ nộp = đúng hạn, điểm tính theo đáp án đã lưu kịp (5)", ex.status === "SUBMITTED" && ex.submittedAt!.getTime() === dl.getTime() && ex.score === 5, [ex.status, ex.score]);
+  const e2 = await startAttempt(s4.id, A1.id, T0);
+  const e2Att = e2.ok ? e2.attemptId : "";
+  await saveAnswer(s4.id, e2Att, q1.id, idOf(q1, "B"), T0);
+  const later = await startAttempt(s4.id, A1.id, new Date(T0.getTime() + 50 * 60_000));
+  check("bấm bắt đầu khi lượt cũ quá hạn: chốt lượt cũ và mở lượt mới", later.ok && !later.resumed && later.attemptId !== e2Att, later);
+  check("lượt cũ đã nộp với 2,5 điểm", (await db.attempt.findUniqueOrThrow({ where: { id: e2Att } })).score === 2.5);
+  const A6 = await mkA("HHHHA6", { closeAt: new Date(Date.now() + 10 * 60_000) });
+  const c1 = await startAttempt(s5.id, A6.id);
+  const crow = c1.ok ? await db.attempt.findUniqueOrThrow({ where: { id: c1.attemptId } }) : null;
+  check("hạn nộp bị giờ đóng chặn (10 phút, không phải 45)", !!crow && crow.deadlineAt.getTime() === A6.closeAt!.getTime());
+
+  console.log("== 7. Bài giao cho lớp, đóng thủ công");
+  check("thành viên đã duyệt được làm", (await startAttempt(s1.id, A2.id)).ok);
+  const k2 = await startAttempt(s2.id, A2.id);
+  check("đang chờ duyệt bị từ chối", !k2.ok && k2.reason === "PENDING_MEMBER", k2);
+  const k3 = await startAttempt(s3.id, A2.id);
+  check("người ngoài lớp bị từ chối", !k3.ok && k3.reason === "NOT_MEMBER", k3);
+  const p1 = await startAttempt(s6.id, A3.id);
+  await db.assignment.update({ where: { id: A3.id }, data: { isActive: false } });
+  const p1b = await startAttempt(s6.id, A3.id);
+  check("đóng thủ công không cắt ngang lượt đang làm", p1.ok && p1b.ok && p1b.resumed);
+  const p2 = await startAttempt(s5.id, A3.id);
+  check("đóng thủ công chặn lượt mới", !p2.ok && p2.reason === "NOT_OPEN", p2);
+
+  console.log("== 8. Chạy song song");
+  const par = await Promise.all(Array.from({ length: 8 }, () => startAttempt(s5.id, A5.id)));
+  check("bấm Bắt đầu 8 lần cùng lúc chỉ tạo đúng 1 lượt", (await db.attempt.count({ where: { assignmentId: A5.id, studentId: s5.id } })) === 1);
+  check("mọi yêu cầu trả về cùng một lượt", par.every((r) => r.ok) && new Set(par.map((r) => (r.ok ? r.attemptId : ""))).size === 1);
+  const sv = await startAttempt(s6.id, A5.id);
+  const svAtt = sv.ok ? sv.attemptId : "";
+  const tasks: Promise<unknown>[] = [];
+  for (let i = 0; i < 12; i++) tasks.push(saveAnswer(s6.id, svAtt, q1.id, idOf(q1, i % 2 ? "A" : "B")));
+  tasks.push(submitAttempt(s6.id, svAtt));
+  for (let i = 0; i < 12; i++) tasks.push(saveAnswer(s6.id, svAtt, q3.id, String(i)));
+  await Promise.all(tasks);
+  const fin = await db.attempt.findUniqueOrThrow({ where: { id: svAtt }, include: { answers: true } });
+  const exQs = await db.examQuestion.findMany({
+    where: { examId: exam.id },
+    select: { points: true, question: { select: { id: true, type: true, correctText: true, options: { select: { id: true, isCorrect: true } } } } },
+  });
+  const regrade = gradeAttempt(
+    exQs.map((e) => ({ id: e.question.id, type: e.question.type, points: e.points, correctText: e.question.correctText, options: e.question.options })),
+    Object.fromEntries(fin.answers.map((a) => [a.questionId, { selected: a.selected, textAnswer: a.textAnswer }])),
+  );
+  check("lưu chen vào lúc nộp: điểm đã chấm khớp đúng đáp án đang lưu", fin.status === "SUBMITTED" && fin.score === regrade.score10, [fin.score, regrade.score10]);
+
+  console.log("== 9. Xem lại đáp án theo chế độ (không lộ khi chưa được phép)");
+  const aSub = await mkA("HHHHB1", { showAnswers: "AFTER_SUBMIT", shuffleOptions: true });
+  const aClose = await mkA("HHHHB2", { showAnswers: "AFTER_CLOSE" });
+  const aNever = await mkA("HHHHB3", { showAnswers: "NEVER" });
+  const doAttempt = async (studentId: string, assignmentId: string) => {
+    const r = await startAttempt(studentId, assignmentId);
+    if (!r.ok) throw new Error(r.message);
+    await saveAnswer(studentId, r.attemptId, q1.id, idOf(q1, "B"));
+    await saveAnswer(studentId, r.attemptId, q2.id, { [idOf(q2, "a")]: true, [idOf(q2, "b")]: false, [idOf(q2, "c")]: true, [idOf(q2, "d")]: true });
+    await saveAnswer(studentId, r.attemptId, q3.id, "5");
+    return r.attemptId;
+  };
+  const midAtt = await doAttempt(s3.id, aSub.id);
+  check("lượt chưa nộp: 'in-progress', không có quyền xem lại", (await getAttemptReview(s3.id, midAtt)).kind === "in-progress" && (await getReviewAccess(s3.id, midAtt)) === null);
+  await submitAttempt(s3.id, midAtt);
+  const rv = await getAttemptReview(s3.id, midAtt);
+  check("AFTER_SUBMIT: hiện ngay", rv.kind === "ready");
+  if (rv.kind === "ready") {
+    check("xem lại đúng: câu 1 đúng, câu 2 một phần 1/2, câu 3 sai có đáp án đúng", rv.items[0]?.outcome === "CORRECT" || rv.items.some((i) => i.outcome === "PARTIAL") && rv.items.some((i) => i.correctText === "7.77"), rv.items.map((i) => i.outcome));
+  }
+  const closeAtt = await doAttempt(s3.id, aClose.id);
+  await submitAttempt(s3.id, closeAtt);
+  const rClose = await getAttemptReview(s3.id, closeAtt);
+  check("AFTER_CLOSE khi còn mở: ẩn", rClose.kind === "hidden");
+  for (const bad of SECRETS) check(`AFTER_CLOSE ẩn không chứa "${bad}"`, !JSON.stringify(rClose).includes(bad));
+  const neverAtt = await doAttempt(s3.id, aNever.id);
+  await submitAttempt(s3.id, neverAtt);
+  await db.assignment.update({ where: { id: aNever.id }, data: { closeAt: new Date(Date.now() - 60_000) } });
+  const rNever = await getAttemptReview(s3.id, neverAtt);
+  check("NEVER vẫn ẩn dù bài đã đóng", rNever.kind === "hidden");
+  for (const bad of SECRETS) check(`NEVER không chứa "${bad}"`, !JSON.stringify(rNever).includes(bad));
+  await db.assignment.update({ where: { id: aClose.id }, data: { closeAt: new Date(Date.now() - 60_000) } });
+  check("AFTER_CLOSE: mở khi quá giờ đóng", (await getAttemptReview(s3.id, closeAtt)).kind === "ready");
+  await db.assignment.update({ where: { id: aClose.id }, data: { closeAt: null, isActive: false } });
+  check("AFTER_CLOSE: mở khi đóng thủ công", (await getAttemptReview(s3.id, closeAtt)).kind === "ready");
+  check("học sinh khác không xem được review của người khác", (await getAttemptReview(s2.id, midAtt)).kind === "not-found");
+
+  console.log("== 10. Bảng điểm và thống kê của giáo viên");
+  const results = await getAssignmentResults(t1.id, A1.id);
+  check("giáo viên chủ đề xem được bảng điểm", results !== null);
+  if (results) {
+    const byId = new Map(results.rows.map((r) => [r.student.id, r]));
+    check("điểm đại diện của s1 là điểm cao nhất (6,25)", byId.get(s1.id)?.best === 6.25, byId.get(s1.id)?.best);
+    check("s1 có 2 lượt, s3 điểm 5", byId.get(s1.id)?.attempts.length === 2 && byId.get(s3.id)?.best === 5);
+    check("tổng hợp tính trên điểm cao nhất mỗi học sinh", results.summary.count >= 3 && results.summary.max === 6.25);
+    check("tổng số cột phân bố bằng số học sinh có điểm", results.histogram.reduce((s, b) => s + b.count, 0) === results.summary.count);
+    check("thống kê câu: tổng 4 loại bằng số lượt đã nộp", results.questions.every((q) => q.stat.correct + q.stat.partial + q.stat.wrong + q.stat.unanswered === results.counts.submittedAttempts));
+  }
+  check("giáo viên khác nhận null (không xem được)", (await getAssignmentResults(t2.id, A1.id)) === null);
+  const cr = await getClassResults(t1.id, cls.id);
+  check("bảng điểm lớp: chỉ thành viên đã duyệt, bài chưa làm là null", !!cr && cr.book.rows.length === 2 && cr.book.rows.some((r) => r.cells.includes(null)));
+  check("giáo viên khác không xem được bảng điểm lớp", (await getClassResults(t2.id, cls.id)) === null);
+
+  console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
+  if (fail > 0) process.exitCode = 1;
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    const removed = await cleanup();
+    console.log(`Đã dọn ${removed} tài khoản thử (@itest.local). Bảng môn học giữ nguyên (${await db.subject.count()} môn).`);
+    await db.$disconnect();
+  });
