@@ -43,7 +43,7 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 
 | Loại | Số lượng | Cách chạy | Bao gồm |
 |---|---|---|---|
-| Test đơn vị | 276 test, 24 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
+| Test đơn vị | 281 test, 25 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
 | Kiểm thử tích hợp | 72 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm |
 | Kiểm thử trình duyệt | thủ công, ghi lại trong lịch sử commit | – | Luồng đầy đủ giáo viên và học sinh, tấn công (lượt của người khác, lưu sau hạn, nộp hai lần, id giả, open redirect), rà soát tự động giao diện 375px |
 
