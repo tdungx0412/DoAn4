@@ -48,6 +48,24 @@ export function scoreHistogram(scores: readonly number[]): HistogramBin[] {
   return bins;
 }
 
+
+const viCollator = new Intl.Collator("vi");
+
+function nameKey(name: string) {
+  const words = name.trim().split(/\s+/);
+  return { given: words[words.length - 1] ?? "", rest: words.slice(0, -1).join(" ") };
+}
+
+/**
+ * So sánh tên theo cách danh sách lớp ở Việt Nam: xếp theo TÊN (từ cuối), rồi họ và tên đệm.
+ * "Nguyễn An" đứng trước "Trần Bình".
+ */
+export function compareVietnameseNames(a: { name: string; email: string }, b: { name: string; email: string }): number {
+  const x = nameKey(a.name);
+  const y = nameKey(b.name);
+  return viCollator.compare(x.given, y.given) || viCollator.compare(x.rest, y.rest) || viCollator.compare(a.email, b.email);
+}
+
 // ---------- Bảng điểm ----------
 
 export type GradebookStudent = { id: string; name: string; email: string };
@@ -104,18 +122,7 @@ export function buildGradebook(
     return { student, attempts: mine, best: best.get(student.id) ?? null, state };
   });
 
-  const collator = new Intl.Collator("vi");
-  // Danh sách lớp ở Việt Nam xếp theo TÊN (từ cuối), rồi mới đến họ và tên đệm: "Nguyễn An" đứng trước "Trần Bình".
-  const sortKey = (name: string) => {
-    const words = name.trim().split(/\s+/);
-    const given = words[words.length - 1] ?? "";
-    return { given, rest: words.slice(0, -1).join(" ") };
-  };
-  const byName = (a: GradebookRow, b: GradebookRow) => {
-    const x = sortKey(a.student.name);
-    const y = sortKey(b.student.name);
-    return collator.compare(x.given, y.given) || collator.compare(x.rest, y.rest) || collator.compare(a.student.email, b.student.email);
-  };
+  const byName = (a: GradebookRow, b: GradebookRow) => compareVietnameseNames(a.student, b.student);
 
   rows.sort((a, b) => {
     if (sort === "score") {
@@ -234,4 +241,58 @@ export function computeQuestionStats(
         .map(([text, count]) => ({ text, count })),
     };
   });
+}
+
+// ---------- Bảng điểm cả lớp ----------
+
+export type ClassAssignmentColumn = { id: string; title: string };
+
+export type ClassGradebookRow = {
+  student: GradebookStudent;
+  /** Điểm cao nhất của học sinh ở từng bài giao (theo thứ tự cột); null = chưa làm. */
+  cells: (number | null)[];
+  /** Trung bình các bài ĐÃ làm (bài chưa làm không tính là 0). */
+  average: number | null;
+  doneCount: number;
+};
+
+export type ClassGradebook = {
+  rows: ClassGradebookRow[];
+  /** Điểm trung bình của từng bài giao trên những học sinh đã làm. */
+  columnAverages: (number | null)[];
+};
+
+export function buildClassGradebook(
+  students: readonly GradebookStudent[],
+  assignments: readonly ClassAssignmentColumn[],
+  attempts: readonly { assignmentId: string; studentId: string; score: number | null; status: "IN_PROGRESS" | "SUBMITTED" }[],
+): ClassGradebook {
+  // điểm cao nhất theo từng cặp (bài giao, học sinh), chỉ tính lượt đã nộp
+  const best = new Map<string, number>();
+  for (const a of attempts) {
+    if (a.status !== "SUBMITTED" || a.score === null) continue;
+    const key = `${a.assignmentId}|${a.studentId}`;
+    const cur = best.get(key);
+    if (cur === undefined || a.score > cur) best.set(key, a.score);
+  }
+
+  const rows: ClassGradebookRow[] = [...students]
+    .sort(compareVietnameseNames)
+    .map((student) => {
+      const cells = assignments.map((as) => best.get(`${as.id}|${student.id}`) ?? null);
+      const done = cells.filter((c): c is number => c !== null);
+      return {
+        student,
+        cells,
+        average: done.length > 0 ? round2(done.reduce((s, x) => s + x, 0) / done.length) : null,
+        doneCount: done.length,
+      };
+    });
+
+  const columnAverages = assignments.map((_, i) => {
+    const values = rows.map((r) => r.cells[i]).filter((c): c is number => c !== null);
+    return values.length > 0 ? round2(values.reduce((s, x) => s + x, 0) / values.length) : null;
+  });
+
+  return { rows, columnAverages };
 }

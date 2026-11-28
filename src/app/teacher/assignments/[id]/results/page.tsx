@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { MathText } from "@/components/math-text";
-import { btnSecondary, card } from "@/components/ui";
+import { btnPrimary, btnSecondary, card } from "@/components/ui";
 import { requireRole } from "@/lib/dal";
 import { formatVn } from "@/lib/datetime";
 import { formatPoints } from "@/lib/format";
@@ -55,10 +55,15 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
             ← Chi tiết bài giao
           </Link>
           <h1 className="mt-2 text-2xl font-bold">{a.title}</h1>
-          <p className="text-sm text-slate-600">
-            {a.subjectName} · {a.className ? `Lớp ${a.className}` : "Mở cho mọi người có mã"} · {a.questionCount} câu · Mã{" "}
-            <span className="font-mono font-semibold tracking-widest">{a.code}</span>
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-600">
+              {a.subjectName} · {a.className ? `Lớp ${a.className}` : "Mở cho mọi người có mã"} · {a.questionCount} câu · Mã{" "}
+              <span className="font-mono font-semibold tracking-widest">{a.code}</span>
+            </p>
+            <a href={`/teacher/assignments/${a.id}/export`} download className={btnPrimary}>
+              Tải Excel
+            </a>
+          </div>
         </div>
 
         <section aria-label="Tổng hợp" className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">

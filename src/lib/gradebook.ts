@@ -4,12 +4,23 @@ import { finalizeAttempt } from "@/lib/attempts";
 import { isExpired } from "@/lib/attempt-rules";
 import {
   bestScorePerStudent,
+  buildClassGradebook,
   buildGradebook,
   computeQuestionStats,
   scoreHistogram,
   summarizeScores,
   type GradebookStudent,
 } from "@/lib/stats";
+
+/** Lượt làm dở đã quá hạn thì chốt luôn, để mọi lượt đều có điểm khi giáo viên xem (không có tác vụ nền). */
+async function finalizeOverdue(assignmentIds: readonly string[], now: Date) {
+  if (assignmentIds.length === 0) return;
+  const open = await db.attempt.findMany({
+    where: { assignmentId: { in: [...assignmentIds] }, status: "IN_PROGRESS" },
+    select: { id: true, deadlineAt: true },
+  });
+  for (const a of open) if (isExpired(a.deadlineAt, now)) await finalizeAttempt(a.id, now);
+}
 
 /**
  * Bảng điểm và thống kê của một bài giao. Chỉ trả về nếu đề của bài giao thuộc giáo viên này
@@ -57,9 +68,7 @@ export async function getAssignmentResults(
   });
   if (!assignment) return null;
 
-  // Lượt làm dở đã quá hạn thì chốt luôn, để mọi lượt đều có điểm khi giáo viên xem.
-  const open = await db.attempt.findMany({ where: { assignmentId, status: "IN_PROGRESS" }, select: { id: true, deadlineAt: true } });
-  for (const a of open) if (isExpired(a.deadlineAt, now)) await finalizeAttempt(a.id, now);
+  await finalizeOverdue([assignmentId], now);
 
   const [attempts, members, answers] = await Promise.all([
     db.attempt.findMany({
@@ -142,3 +151,37 @@ export async function getAssignmentResults(
 }
 
 export type AssignmentResults = NonNullable<Awaited<ReturnType<typeof getAssignmentResults>>>;
+
+/**
+ * Bảng điểm cả lớp. Chỉ trả về nếu lớp thuộc giáo viên này (người khác nhận null).
+ * Mỗi dòng một học sinh đã được duyệt vào lớp, mỗi cột một bài giao của lớp.
+ */
+export async function getClassResults(ownerId: string, classId: string, now: Date = new Date()) {
+  const cls = await db.class.findFirst({
+    where: { id: classId, teacherId: ownerId },
+    select: { id: true, name: true, schoolYear: true, subject: { select: { name: true } } },
+  });
+  if (!cls) return null;
+
+  const assignments = await db.assignment.findMany({
+    where: { classId, exam: { ownerId } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, exam: { select: { title: true } } },
+  });
+  await finalizeOverdue(assignments.map((a) => a.id), now);
+
+  const [members, attempts] = await Promise.all([
+    db.classMember.findMany({
+      where: { classId, status: "APPROVED" },
+      select: { student: { select: { id: true, name: true, email: true } } },
+    }),
+    db.attempt.findMany({
+      where: { assignment: { classId, exam: { ownerId } }, status: "SUBMITTED" },
+      select: { assignmentId: true, studentId: true, score: true, status: true },
+    }),
+  ]);
+
+  const columns = assignments.map((a) => ({ id: a.id, title: a.exam.title }));
+  const book = buildClassGradebook(members.map((m) => m.student), columns, attempts);
+  return { class: cls, columns, book };
+}
