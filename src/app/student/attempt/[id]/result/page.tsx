@@ -31,7 +31,7 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-2xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-2xl flex-1 space-y-6 px-4 py-8">
         <div>
           <h1 className="text-2xl font-bold">{result.title}</h1>
           <p className="text-sm text-slate-600">

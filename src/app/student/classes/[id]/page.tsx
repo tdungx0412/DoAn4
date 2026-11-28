@@ -34,7 +34,7 @@ export default async function StudentClassPage({ params }: PageProps<"/student/c
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
         <div>
           <Link href="/student/classes" className="text-sm text-primary hover:underline">
             ← Lớp của tôi

@@ -20,7 +20,7 @@ export default async function NewAssignmentPage({ searchParams }: PageProps<"/te
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 py-8">
         <Link href="/teacher/assignments" className="text-sm text-primary hover:underline">
           ← Tất cả bài giao
         </Link>

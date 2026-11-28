@@ -24,7 +24,7 @@ export default async function ExamPreviewPage({ params, searchParams }: PageProp
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
         <div>
           <Link href={`/teacher/exams/${exam.id}`} className="text-sm text-primary hover:underline">
             ← Quay lại soạn đề

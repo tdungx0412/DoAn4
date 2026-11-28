@@ -46,7 +46,7 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/teache
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Ngân hàng câu hỏi</h1>
           <Link href="/teacher/questions/new" className={btnPrimary}>

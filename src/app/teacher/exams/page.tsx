@@ -17,7 +17,7 @@ export default async function ExamsPage() {
   return (
     <>
       <AppHeader name={user.name} role={user.role} />
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
         <h1 className="text-2xl font-bold">Đề thi của tôi</h1>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">

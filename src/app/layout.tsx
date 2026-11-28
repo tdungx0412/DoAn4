@@ -12,6 +12,8 @@ const font = Be_Vietnam_Pro({
 export const metadata: Metadata = {
   title: "Luyện thi THPT",
   description: "Website luyện thi trắc nghiệm THPT online cho giáo viên và học sinh",
+  // Hệ thống dùng nội bộ cho lớp học: không để công cụ tìm kiếm lập chỉ mục.
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

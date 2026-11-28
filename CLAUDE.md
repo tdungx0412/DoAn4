@@ -30,6 +30,7 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - Đăng nhập quay lại link cũ: `src/lib/safe-redirect.ts` (`safeNextPath` chỉ nhận đường dẫn nội bộ, chống open redirect; máy chủ kiểm tra lại ở `actions/auth.ts`). Trang bài của học sinh trong lớp: `student/classes/[id]`, trạng thái từng bài ở `student-assignment.ts`. Rời tab chỉ ghi nhận vào `Attempt.tabLeaveCount`.
 - Kết quả: `answer-visibility.ts` (cổng DUY NHẤT quyết định học sinh có được thấy đáp án đúng; chế độ ẩn thì **không đọc** đáp án khỏi CSDL), `review.ts` + `results.ts` (xem lại bài, lịch sử), `stats.ts` (điểm đại diện = cao nhất, tổng hợp, phân bố, thống kê câu, bảng điểm lớp, xếp tên kiểu Việt Nam), `gradebook.ts` (truy vấn cho giáo viên, chốt lượt quá hạn khi xem), `spreadsheet.ts` + `gradebook-xlsx.ts` (xuất Excel). **Mọi chữ người dùng nhập đưa vào Excel phải qua `safeCell()`** (chống công thức độc: tên học sinh tự đặt được). `exceljs` bị ép dùng `uuid` bản vá qua `overrides` trong `package.json`.
 - An toàn: `rate-limit.ts` (giới hạn số lần thử đăng nhập theo email và IP, đăng ký theo IP, dò mã lớp/mã bài theo người dùng; **lưu trong bộ nhớ tiến trình**, trên Vercel chỉ giảm bớt chứ không chặn tuyệt đối, Giai đoạn 7 cân nhắc chuyển sang CSDL). Header bảo mật ở `next.config.ts` (chưa bật `script-src` vì cần nonce). Trang lỗi `error.tsx`/`global-error.tsx`: **Next 16 dùng `retry`, không phải `reset`**; không bao giờ hiện `error.message` cho người dùng.
+- Trang chủ: `dashboard.ts` (số liệu cho `/teacher` và `/student`). Giao diện: `nav-links.tsx` (đánh dấu trang hiện tại), mọi trang có `id="main"` cho liên kết bỏ qua điều hướng; rà soát điện thoại 375px bằng cách dựng HTML vào iframe `srcdoc` (iframe thường bị chặn bởi `X-Frame-Options`).
 - Giờ: `src/lib/datetime.ts`, mọi giờ nhập và hiển thị là giờ Việt Nam (UTC+7).
 - `prisma/schema.prisma`: theo `docs/02-thiet-ke-csdl.md`. `prisma/seed.ts`: nạp danh sách môn học.
 
@@ -41,6 +42,7 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - Tạo/cập nhật bảng: `npm run db:migrate`
 - Nạp dữ liệu môn học: `npm run db:seed`
 - Chạy script thử có import `src/lib/*` (có `server-only`): `npx tsx --conditions=react-server prisma/_ten.ts`. Khi dọn dữ liệu thử **chỉ xóa theo điều kiện** (ví dụ email đuôi `@t.local`), không bao giờ `deleteMany({})` không lọc và không xóa bảng môn học.
+- Dữ liệu demo bảo vệ: `npm run db:demo` (giáo viên `gv.hoa@demo.local`, học sinh `hs01..hs12@demo.local`, mật khẩu `Demo@12345`, mã lớp `MATH22`) và `npm run db:demo:clear`. Chỉ đụng tới email đuôi `@demo.local`, từ chối chạy khi `NODE_ENV=production`.
 - Cần file `.env` (sao chép từ `.env.example`): `DATABASE_URL`, `SESSION_SECRET`.
 
 ## Quy ước
