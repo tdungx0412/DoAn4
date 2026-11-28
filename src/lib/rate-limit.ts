@@ -90,6 +90,8 @@ export const RULES = {
   loginIp: { limit: 40, windowMs: 15 * 60_000 },
   /** Mỗi IP: tối đa 10 lần đăng ký trong 1 giờ (chống tạo tài khoản hàng loạt). */
   register: { limit: 10, windowMs: 60 * 60_000 },
+  /** Mỗi người dùng: nhập sai mật khẩu hiện tại quá 5 lần trong 15 phút khi đổi mật khẩu (chống người khác cầm máy đang đăng nhập dò mật khẩu). */
+  passwordChange: { limit: 5, windowMs: 15 * 60_000 },
   /** Mỗi học sinh: nhập sai mã lớp hoặc mã bài quá 15 lần trong 10 phút (chống dò mã). */
   codeGuess: { limit: 15, windowMs: 10 * 60_000 },
 } as const satisfies Record<string, Rule>;

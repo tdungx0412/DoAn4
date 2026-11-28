@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { NavLinks } from "@/components/nav-links";
 
@@ -37,10 +38,10 @@ export function AppHeader({ name, role }: { name: string; role: Role }) {
           <NavLinks items={links} />
         </div>
         <div className="flex items-center gap-3 text-sm">
-          <span className="text-right">
+          <Link href="/account" aria-label="Tài khoản của tôi" className="rounded-lg px-2 py-1 text-right hover:bg-slate-50">
             <span className="block font-medium">{name}</span>
             <span className="block text-slate-500">{ROLE_LABEL[role]}</span>
-          </span>
+          </Link>
           <form action={logout}>
             <button
               type="submit"
