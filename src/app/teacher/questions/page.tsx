@@ -49,9 +49,14 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/teache
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Ngân hàng câu hỏi</h1>
-          <Link href="/teacher/questions/new" className={btnPrimary}>
-            + Soạn câu hỏi
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/teacher/questions/import" className={btnSecondary}>
+              Nhập từ Excel
+            </Link>
+            <Link href="/teacher/questions/new" className={btnPrimary}>
+              + Soạn câu hỏi
+            </Link>
+          </div>
         </div>
 
         <form method="get" className={`${card} grid gap-3 sm:grid-cols-2 lg:grid-cols-3`} aria-label="Bộ lọc">
