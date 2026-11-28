@@ -1,36 +1,116 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Luyện thi THPT – Website luyện thi trắc nghiệm online
 
-## Getting Started
+Đồ án 4: hệ thống để **giáo viên** tạo lớp, soạn câu hỏi, ra đề và giao bài; **học sinh** vào lớp bằng mã, làm bài có đồng hồ, nộp bài và xem kết quả. Lấy [Wayground (Quizizz)](https://wayground.com/) làm hình mẫu, giao diện tiếng Việt, đề thi theo cấu trúc THPT.
 
-First, run the development server:
+## Chức năng
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+| Vai trò | Làm được gì |
+|---|---|
+| **Giáo viên** | Tạo lớp (mã lớp, duyệt học sinh); soạn câu hỏi 3 dạng (chọn 1 đáp án, Đúng/Sai 4 ý, trả lời ngắn) có công thức toán và ảnh; nhập hàng loạt từ Excel; ghép đề, chia điểm, xem trước; giao bài cho lớp hoặc bằng mã; xem bảng điểm, thống kê từng câu, bảng điểm cả lớp; xuất Excel |
+| **Học sinh** | Vào lớp bằng mã; vào bài bằng mã hoặc link; làm bài có đồng hồ, tự lưu từng câu, tự nộp khi hết giờ; xem điểm, xem lại đáp án (theo chế độ giáo viên chọn), lịch sử làm bài |
+| **Mọi người** | Đăng ký, đăng nhập, sửa họ tên, đổi mật khẩu |
+
+Chấm điểm câu Đúng/Sai theo thang đề THPT: đúng 1 / 2 / 3 / 4 ý được 10% / 25% / 50% / 100% điểm câu.
+
+## Công nghệ
+
+Next.js 16 (App Router) · TypeScript · MySQL 8 + Prisma 7 · Tailwind CSS 4 · KaTeX · Zod 4 · Vitest · ExcelJS.
+Đăng nhập tự xây dựng: mật khẩu băm bcrypt, phiên là JWT trong cookie `httpOnly`.
+
+## Cài đặt và chạy
+
+**Cần có:** Node.js 20 trở lên, MySQL 8.
+
+```powershell
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Tạo cơ sở dữ liệu (chạy trong MySQL Workbench hoặc dòng lệnh `mysql`):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   ```sql
+   CREATE DATABASE luyenthi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. Sao chép `.env.example` thành `.env` rồi điền hai giá trị:
 
-## Learn More
+   - `DATABASE_URL` – ví dụ `mysql://root:MAT_KHAU@localhost:3306/luyenthi`
+   - `SESSION_SECRET` – chuỗi ngẫu nhiên dài. Tạo bằng:
 
-To learn more about Next.js, take a look at the following resources:
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. Tạo bảng và nạp danh sách môn học:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```powershell
+   npx prisma migrate deploy
+   npm run db:seed
+   ```
 
-## Deploy on Vercel
+4. Chạy:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```powershell
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   Mở http://localhost:3000.
+
+### Dữ liệu demo (để thử hoặc bảo vệ đồ án)
+
+```powershell
+npm run db:demo
+```
+
+Tạo giáo viên, 12 học sinh, lớp, 14 câu hỏi Toán, 3 đề, 4 bài giao và kết quả có sẵn. Mật khẩu mọi tài khoản demo: `Demo@12345`.
+
+| Tài khoản | Ghi chú |
+|---|---|
+| `gv.hoa@demo.local` | Giáo viên có đủ dữ liệu |
+| `gv.nam@demo.local` | Giáo viên khác (để thấy dữ liệu tách biệt) |
+| `hs01@demo.local` … `hs12@demo.local` | `hs01` giỏi, `hs08` yếu, `hs09` đang làm dở, `hs10` chưa làm, `hs11` chờ duyệt vào lớp, `hs12` ngoài lớp |
+
+Mã lớp `MATH22`. Mã bài: `BAKT22` (kiểm tra 15 phút), `THUK33` (đề thử 90 phút), `ETAP44` (mở cho mọi người), `KTCU55` (đã đóng). Xóa dữ liệu demo: `npm run db:demo:clear`. **Chỉ dùng trên máy của bạn.**
+
+## Lệnh thường dùng
+
+| Lệnh | Việc làm |
+|---|---|
+| `npm run dev` | Chạy chế độ phát triển |
+| `npm run build` / `npm start` | Build và chạy bản thật |
+| `npm test` | Test đơn vị (Vitest) |
+| `npm run test:integration` | Kiểm thử tích hợp trên CSDL thật (72 kiểm tra: chấm điểm, hết giờ, chạy song song, rò rỉ đáp án, quyền truy cập) |
+| `npm run lint` · `npm run typecheck` | Kiểm tra mã và kiểu |
+| `npm run db:migrate` | Tạo migration mới khi sửa `prisma/schema.prisma` |
+| `npm run db:demo` · `db:demo:clear` | Tạo / xóa dữ liệu demo |
+
+Các script kiểm thử và demo chỉ tạo và xóa dữ liệu có email đuôi `@demo.local` hoặc `@itest.local`, không đụng dữ liệu thật và từ chối chạy khi `NODE_ENV=production`.
+
+## Cấu trúc
+
+```
+src/app/            Các trang và Server Actions (teacher/, student/, join/, account/, api/)
+src/lib/            Logic nghiệp vụ: chấm điểm, hạn nộp, thống kê, nhập Excel, giới hạn số lần thử...
+src/components/     Thành phần giao diện dùng chung
+prisma/             schema.prisma, migrations, seed.ts (môn học), demo.ts (dữ liệu demo)
+scripts/            Kiểm thử tích hợp
+docs/               Đặc tả, thiết kế CSDL, wireframe, trạng thái thực hiện và kịch bản demo
+```
+
+Quy ước và các bài học kỹ thuật nằm trong [CLAUDE.md](CLAUDE.md). Tài liệu chi tiết: [docs/](docs/).
+
+## Bảo mật (tóm tắt)
+
+- Đáp án đúng **không bao giờ** gửi xuống trình duyệt khi đang làm bài; ở trang xem lại chỉ đọc đáp án ra khỏi CSDL khi chế độ hiện đáp án cho phép.
+- Đồng hồ và hạn nộp do **máy chủ** quyết định; chấm điểm ở máy chủ; khóa dòng `FOR UPDATE` để lưu đáp án và nộp bài không lệch khi chạy song song.
+- Mỗi người dùng chỉ truy cập dữ liệu của mình (quyền kiểm tra ngay trong truy vấn CSDL, người khác nhận 404).
+- Giới hạn số lần thử ở đăng nhập, đăng ký, đổi mật khẩu, nhập mã lớp/mã bài.
+- Chống open redirect, chống công thức độc khi xuất Excel, chống bom nén khi nhập Excel, nhận diện ảnh theo nội dung thật, header bảo mật.
+
+## Hạn chế đã biết
+
+- Ảnh minh họa lưu ở thư mục `uploads/` trên máy: khi deploy lên nền tảng không ghi được file (như Vercel) cần đổi `src/lib/storage.ts` sang kho lưu trữ ngoài.
+- Giới hạn số lần thử lưu trong bộ nhớ tiến trình: hiệu quả khi chạy một máy chủ, giảm hiệu quả khi chạy nhiều tiến trình (serverless).
+- Đổi mật khẩu không đăng xuất các thiết bị khác (phiên là JWT, hết hạn sau tối đa 7 ngày).
+- Chưa có: quên mật khẩu qua email, giao diện cho vai trò quản trị, chế độ chơi live nhiều người, chấm bài giấy.
+- Header bảo mật chưa bật chính sách chặn script (`script-src`) vì cần nonce theo từng yêu cầu.
+- `npm audit` báo cảnh báo mức cao ở gói `effect` thuộc công cụ dòng lệnh Prisma (không chạy trong website); chỉ sửa được bằng cách hạ Prisma xuống bản 6.

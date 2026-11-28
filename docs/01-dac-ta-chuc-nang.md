@@ -1,5 +1,8 @@
 # Đặc tả chức năng – Website luyện thi trắc nghiệm THPT
 
+> **Lưu ý:** đây là đặc tả ban đầu. Tình trạng thực hiện, các điểm khác so với thiết kế và kịch bản bảo vệ nằm ở [04-trang-thai-va-kich-ban-demo.md](04-trang-thai-va-kich-ban-demo.md).
+
+
 Hình mẫu: Wayground (Quizizz). Phạm vi: chuỗi **tạo đề → giao bài → học sinh làm → xem kết quả**.
 
 ## 1. Mục tiêu và ngoài phạm vi

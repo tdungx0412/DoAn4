@@ -1,0 +1,106 @@
+# Trạng thái thực hiện và kịch bản bảo vệ
+
+Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang.md`) với **sản phẩm thực tế**, ghi lại các điểm khác so với thiết kế, kết quả kiểm thử, kịch bản demo và các câu hỏi hội đồng hay hỏi.
+
+## 1. Chức năng: đặc tả so với thực tế
+
+| Mã | Chức năng | Trạng thái | Ghi chú |
+|---|---|---|---|
+| F01 | Đăng ký, đăng nhập, đăng xuất | Xong | Có giới hạn số lần thử, quay lại link đang vào sau khi đăng nhập |
+| F02 | Sửa hồ sơ, đổi mật khẩu | Xong | Trang `/account`; đổi mật khẩu phải nhập mật khẩu hiện tại |
+| F03 | Phân quyền giáo viên/học sinh | Xong | Hai lớp: `proxy.ts` (nhanh, theo cookie) và `requireRole` (đọc CSDL) |
+| F10 | Thêm, sửa, xóa câu hỏi | Xong | Xóa mềm; câu trong đề đã giao thì khóa sửa, có "Nhân bản" |
+| F11 | Công thức toán, ảnh | Xong | KaTeX có xem trước; ảnh tối đa 2MB, nhận diện theo nội dung thật |
+| F12 | Tìm kiếm, lọc | Xong | Lọc theo môn, dạng, mức độ, chuyên đề; phân trang |
+| F13 | Nhập câu hỏi từ Excel | Xong | Tất cả hoặc không; báo lỗi từng dòng; chống trùng và chống bom nén |
+| F20 | Tạo đề, chia điểm | Xong | **Khác thiết kế:** đổi thứ tự bằng nút lên/xuống thay vì kéo thả (dùng tốt hơn trên điện thoại) |
+| F21 | Xem trước đề | Xong | Có công tắc hiện đáp án |
+| F22 | Nhân bản, xóa đề | Xong | Đề đã giao thì khóa danh sách câu và điểm, không xóa được |
+| F30 | Tạo bài giao | Xong | Giờ mở/đóng theo giờ Việt Nam, xáo trộn, chế độ hiện đáp án |
+| F31 | Mã tham gia và link | Xong | Trang `/join`, sao chép mã và link |
+| F32 | Đóng/mở thủ công | Xong | Đóng thủ công không cắt ngang lượt đang làm dở |
+| F40–F44 | Vào bài, đồng hồ, tự lưu, bảng câu, nộp và chấm | Xong | Hạn nộp do máy chủ quyết định; tự nộp khi hết giờ |
+| F45 | Ghi nhận rời tab | Xong | Chỉ ghi nhận, không khóa bài; thông báo rõ cho học sinh |
+| F50 | Học sinh xem kết quả | Xong | Xem lại từng câu theo chế độ hiện đáp án; lịch sử các lần làm |
+| F51 | Bảng điểm giáo viên | Xong | Điểm đại diện là điểm cao nhất |
+| F52 | Thống kê | Xong | Phân bố điểm, tỉ lệ đúng từng câu, đáp án hay bị chọn nhầm |
+| F53 | Xuất Excel | Xong | Chống công thức độc |
+| F60–F65 | Lớp học | Xong | Mã lớp, duyệt, lưu trữ, đặt lại mã, bảng điểm lớp |
+
+**Phần mở rộng (mục 6 đặc tả):** chưa làm chế độ luyện tập từng câu, bảng xếp hạng, AI sinh câu hỏi.
+**Không làm (đã nêu ở phạm vi):** giao diện quản trị, chế độ chơi live, chấm bài giấy, tích hợp Google Classroom.
+
+## 2. Điểm khác so với thiết kế ban đầu
+
+1. **Thêm lớp học** (ban đầu không có) theo yêu cầu bổ sung: bảng `Class`, `ClassMember`, bài giao có thể gắn lớp.
+2. **MySQL thay cho PostgreSQL** (máy đã có sẵn MySQL).
+3. **Tự làm đăng nhập bằng JWT** thay vì Auth.js, theo hướng dẫn chính thức của Next.js 16.
+4. **Thêm cột `Attempt.attemptNo` kèm ràng buộc duy nhất** để chặn mở nhiều tab bấm "Bắt đầu" cùng lúc làm vượt số lần tối đa.
+5. **Đổi thứ tự câu bằng nút lên/xuống** thay cho kéo thả.
+6. **Chấm "lười":** lượt quá hạn được chốt ở lần truy cập kế tiếp, không cần tác vụ chạy nền (không phụ thuộc cron).
+
+## 3. Kiểm thử
+
+| Loại | Số lượng | Cách chạy | Bao gồm |
+|---|---|---|---|
+| Test đơn vị | 276 test, 24 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
+| Kiểm thử tích hợp | 72 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm |
+| Kiểm thử trình duyệt | thủ công, ghi lại trong lịch sử commit | – | Luồng đầy đủ giáo viên và học sinh, tấn công (lượt của người khác, lưu sau hạn, nộp hai lần, id giả, open redirect), rà soát tự động giao diện 375px |
+
+Những lỗi thật được tìm ra nhờ kiểm thử (đáng kể khi bảo vệ):
+- Vòng lặp nộp bài vô hạn do `redirect()` trong Server Action gọi từ trình duyệt (tìm ra nhờ đọc nhật ký máy chủ).
+- Email có dấu cách thừa bị báo sai (thứ tự kiểm tra của Zod 4).
+- Trang chủ giáo viên bị tràn ngang ở 375px (lưới CSS).
+- Form bị React 19 xóa trắng khi báo lỗi (giữ lại email, họ tên, nội dung câu hỏi).
+
+## 4. Kịch bản demo (khoảng 12 phút)
+
+Chuẩn bị: `npm run db:demo`, `npm run dev`. Mở hai cửa sổ trình duyệt (hoặc một cửa sổ thường và một cửa sổ ẩn danh).
+
+**A. Giáo viên (`gv.hoa@demo.local`, 4 phút)**
+1. Trang tổng quan: số liệu, học sinh chờ duyệt, bài đang mở.
+2. Lớp 12A1: duyệt học sinh `hs11`, xem mã lớp.
+3. Câu hỏi: xem câu có công thức KaTeX; soạn nhanh một câu Đúng/Sai; **nhập từ Excel** bằng file mẫu (cho thấy báo lỗi từng dòng nếu sửa sai một ô).
+4. Đề thi: mở "Đề thử THPT số 1": thêm câu, đổi thứ tự, "Chia đều thành 10 điểm", xem trước.
+5. Giao bài: tạo bài mới cho lớp, đặt giờ đóng, lấy mã và link.
+
+**B. Học sinh (`hs10@demo.local`, 4 phút)**
+1. Nhập mã `BAKT22`: xem thông tin bài rồi bắt đầu.
+2. Làm vài câu (chọn 1, Đúng/Sai, trả lời ngắn). Chỉ ra: đồng hồ, "Đã lưu", bảng câu hỏi, đánh dấu xem lại.
+3. **Tải lại trang:** đáp án và thời gian còn lại vẫn giữ nguyên.
+4. Nộp bài, xem điểm, bấm "Xem lại bài làm" (chế độ hiện đáp án ngay).
+
+**C. Quay lại giáo viên (2 phút)**
+1. Bảng điểm bài `BAKT22`: bài vừa nộp xuất hiện, phân bố điểm, câu sai nhiều nhất.
+2. Bảng điểm lớp, bấm **Tải Excel**.
+
+**D. Bảo mật (2 phút, chọn 1–2 ý)**
+- Mở bài `THUK33` (hiện đáp án sau khi đóng) bằng `hs01`: sau khi nộp không có nút "Xem lại"; mở "Xem nguồn trang" tìm không thấy đáp án.
+- Đăng nhập sai mật khẩu 11 lần: bị chặn tạm thời.
+- Dán địa chỉ bài của người khác: 404.
+
+## 5. Câu hỏi hội đồng hay hỏi
+
+**Làm sao học sinh không xem được đáp án khi đang làm bài?**
+Dữ liệu gửi xuống được lọc theo *danh sách trắng* (`attempt-view.ts`): chỉ chép các trường được phép, không có `isCorrect` hay đáp án trả lời ngắn. Truy vấn CSDL cũng không chọn các cột đó. Có test và kiểm tra tích hợp quét HTML và dữ liệu trang để bảo đảm.
+
+**Học sinh đổi giờ máy tính để làm lâu hơn thì sao?**
+Hạn nộp lưu ở máy chủ (`Attempt.deadlineAt`). Đồng hồ trên màn hình chỉ để hiển thị và đã bù độ lệch với giờ máy chủ. Lưu hoặc nộp sau hạn quá 5 giây bị máy chủ từ chối.
+
+**Nộp bài hai lần, hoặc lưu đáp án đúng lúc đang nộp thì điểm có sai không?**
+Không. Chấm điểm trong một giao dịch có khóa dòng `SELECT ... FOR UPDATE`: chỉ một tiến trình chấm, các tiến trình khác thấy bài đã nộp. Đã kiểm thử song song 12 lần lưu cùng lúc với một lần nộp: điểm luôn khớp với đáp án đang lưu.
+
+**Mở hai tab bấm "Bắt đầu" cùng lúc để làm thêm lượt?**
+Ràng buộc duy nhất `(assignmentId, studentId, attemptNo)` ở tầng CSDL chặn. Đã thử 8 yêu cầu song song: chỉ tạo đúng 1 lượt.
+
+**Giáo viên A có xem được dữ liệu của giáo viên B không?**
+Không. Quyền sở hữu nằm ngay trong câu truy vấn (`where` có `ownerId`/`teacherId`), người khác nhận 404 như không tồn tại. Có kiểm tra tích hợp cho từng loại dữ liệu.
+
+**Tên học sinh là công thức độc thì file Excel có nguy hiểm không?**
+Mọi chữ người dùng nhập đều qua `safeCell()`, thêm dấu nháy vào ô bắt đầu bằng `= + - @`. Đã đọc lại file thật: 0 ô là công thức hoặc siêu liên kết.
+
+**Vì sao câu hỏi trong đề đã giao không sửa được?**
+Đáp án của học sinh lưu theo id đáp án; sửa câu hỏi sẽ tạo lại đáp án và làm sai các bài đã chấm. Thay vào đó có chức năng "Nhân bản".
+
+**Hạn chế lớn nhất của hệ thống?**
+Giới hạn số lần thử lưu trong bộ nhớ (kém hiệu quả khi nhiều tiến trình), ảnh lưu trên đĩa máy chủ (cần kho ngoài khi deploy), chưa có quên mật khẩu qua email. Đây là các việc ghi rõ cho Giai đoạn 7.

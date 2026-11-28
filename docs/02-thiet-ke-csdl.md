@@ -109,7 +109,8 @@ erDiagram
         float score
         enum status "IN_PROGRESS, SUBMITTED"
         int tabLeaveCount
-        json questionOrder "thứ tự đã xáo"
+        json questionOrder "thứ tự câu đã xáo"
+        int attemptNo "lần làm thứ mấy, duy nhất theo (bài giao, học sinh, attemptNo)"
     }
     ANSWER {
         string id PK
@@ -129,7 +130,7 @@ erDiagram
 | `OPTION.isCorrect` và `QUESTION.correctText` không bao giờ trả về trình duyệt khi `ATTEMPT.status = IN_PROGRESS` | Chống lộ đáp án |
 | `ATTEMPT.deadlineAt` tính ở máy chủ khi bắt đầu; mọi lần lưu đáp án hoặc nộp bài sau thời điểm này (cộng 5 giây du di) bị từ chối | Chống gian lận thời gian |
 | Ràng buộc duy nhất (`attemptId`, `questionId`) trên `ANSWER` | Mỗi câu một bản ghi, lưu lại thì ghi đè |
-| Số `ATTEMPT` của một học sinh trong một `ASSIGNMENT` không vượt `maxAttempts` | Giới hạn số lần làm |
+| Số `ATTEMPT` của một học sinh trong một `ASSIGNMENT` không vượt `maxAttempts`; ràng buộc duy nhất `(assignmentId, studentId, attemptNo)` chặn mở nhiều tab bấm bắt đầu cùng lúc | Giới hạn số lần làm |
 | `TRUE_FALSE`: 4 `OPTION` nhãn a–d, mỗi `OPTION.isCorrect` là đáp án Đúng (true) hoặc Sai (false) của ý đó | Mô hình hóa câu Đúng/Sai |
 | Đề đã được giao thì không cho sửa danh sách câu (chỉ nhân bản đề) | Giữ kết quả đã chấm nhất quán |
 | Xóa mềm cho `QUESTION` đã nằm trong đề | Tránh mất dữ liệu bài đã làm |
