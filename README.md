@@ -71,6 +71,15 @@ Tạo giáo viên, 12 học sinh, lớp, 14 câu hỏi Toán, 3 đề, 4 bài gi
 
 Mã lớp `MATH22`. Mã bài: `BAKT22` (kiểm tra 15 phút), `THUK33` (đề thử 90 phút), `ETAP44` (mở cho mọi người), `KTCU55` (đã đóng). Xóa dữ liệu demo: `npm run db:demo:clear`. **Chỉ dùng trên máy của bạn.**
 
+### Chạy bản thật trên máy
+
+```powershell
+npm run build
+npm start
+```
+
+Khi khởi động, hệ thống tự kiểm tra `.env` và dừng kèm lời nhắc nếu cấu hình sai. Kiểm tra nhanh: http://localhost:3000/api/health. Xem [docs/05-chuan-bi-bao-ve.md](docs/05-chuan-bi-bao-ve.md) để có checklist chuẩn bị buổi bảo vệ, sao lưu, sự cố thường gặp.
+
 ## Lệnh thường dùng
 
 | Lệnh | Việc làm |
