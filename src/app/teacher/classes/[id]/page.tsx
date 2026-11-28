@@ -99,6 +99,16 @@ export default async function TeacherClassPage({ params }: PageProps<"/teacher/c
           </section>
         )}
 
+        <section aria-label="Bảng điểm lớp" className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+          <div>
+            <h2 className="text-lg font-semibold">Bảng điểm lớp</h2>
+            <p className="text-sm text-slate-600">Điểm từng học sinh ở tất cả bài giao cho lớp, kèm điểm trung bình.</p>
+          </div>
+          <Link href={`/teacher/classes/${cls.id}/results`} className={btnSecondary}>
+            Xem bảng điểm lớp
+          </Link>
+        </section>
+
         <section aria-label="Thành viên" className={card}>
           <h2 className="mb-3 text-lg font-semibold">Học sinh trong lớp ({approved.length})</h2>
           {approved.length === 0 ? (
