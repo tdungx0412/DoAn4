@@ -27,6 +27,25 @@ describe("RateLimiter", () => {
     expect(rl.check("k", rule, 59_999).blocked).toBe(true);
     expect(rl.check("k", rule, 60_000).blocked).toBe(false); // lần ở mốc 0 đã trôi ra
   });
+  it("consume: kiểm tra và ghi nhận cùng lúc, nên yêu cầu song song không cùng lọt qua", () => {
+    const rl = new RateLimiter();
+    // Mô phỏng 10 yêu cầu đến cùng lúc, trước khi bất kỳ yêu cầu nào xử lý xong.
+    const gates = Array.from({ length: 10 }, () => rl.consume("k", rule, 1000));
+    expect(gates.filter((g) => !g.blocked)).toHaveLength(3);
+    expect(gates.filter((g) => g.blocked)).toHaveLength(7);
+    expect(gates[9].ticket).toBeNull();
+  });
+  it("release: lần thử thành công được hoàn lại, không tính là thất bại", () => {
+    const rl = new RateLimiter();
+    const a = rl.consume("k", rule, 1000);
+    rl.consume("k", rule, 1001);
+    rl.release("k", a.ticket);
+    rl.consume("k", rule, 1002);
+    expect(rl.check("k", rule, 1003).blocked).toBe(false); // còn 2 lần, chưa tới 3
+    rl.release("k", null); // ticket rỗng (bị chặn) thì không làm gì
+    rl.release("khac", 5); // khóa không có thì không lỗi
+    expect(rl.check("k", rule, 1003).blocked).toBe(false);
+  });
   it("các khóa độc lập với nhau", () => {
     const rl = new RateLimiter();
     for (let i = 0; i < 3; i++) rl.record("a", rule, 1);

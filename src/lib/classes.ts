@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { finalizeAttempt } from "@/lib/attempts";
+import { isExpired } from "@/lib/attempt-rules";
 
 /** Danh sách lớp của một giáo viên (chỉ lớp của chính họ). */
 export async function listTeacherClasses(teacherId: string, includeArchived = false) {
@@ -99,7 +100,7 @@ export async function getStudentClassDetail(studentId: string, classId: string, 
   let assignments = await load();
 
   // Lượt làm dở đã quá hạn thì chốt luôn để học sinh thấy điểm thay vì "đang làm".
-  const overdue = assignments.flatMap((a) => a.attempts.filter((t) => t.status === "IN_PROGRESS" && now >= t.deadlineAt));
+  const overdue = assignments.flatMap((a) => a.attempts.filter((t) => t.status === "IN_PROGRESS" && isExpired(t.deadlineAt, now)));
   if (overdue.length > 0) {
     for (const t of overdue) await finalizeAttempt(t.id, now);
     assignments = await load();

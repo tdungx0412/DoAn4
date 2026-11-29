@@ -26,7 +26,7 @@ Làm từ chiều hôm trước, lặp lại lần cuối sáng hôm đó.
 - [ ] `npm run db:demo` để đưa dữ liệu demo về trạng thái ban đầu (xóa mọi thay đổi do lần thử trước, kể cả mật khẩu).
 - [ ] `npm run build` rồi `npm start`, mở `/api/health` thấy `ok`.
 - [ ] Đăng nhập thử đủ 3 vai trò: `gv.hoa@demo.local`, `hs10@demo.local`, `hs01@demo.local` (mật khẩu `Demo@12345`).
-- [ ] Chạy `npm test` và `npm run test:integration`, chụp màn hình kết quả (276 test, 72 kiểm tra) để đưa vào phần kiểm thử.
+- [ ] Chạy `npm test` và `npm run test:integration`, chụp màn hình kết quả (286 test, 88 kiểm tra) để đưa vào phần kiểm thử.
 - [ ] Mở sẵn hai cửa sổ trình duyệt (giáo viên và học sinh), đã đăng nhập sẵn.
 - [ ] Sạc đầy máy, cắm sạc khi trình bày, tắt thông báo hệ thống và chế độ tự khóa màn hình.
 - [ ] Sao lưu cơ sở dữ liệu (mục 3) và sao chép thư mục dự án sang USB.

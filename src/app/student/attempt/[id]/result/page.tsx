@@ -25,7 +25,8 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
   }
 
   const minutes = Math.max(1, Math.round((result.submittedAt.getTime() - result.startedAt.getTime()) / 60_000));
-  const canRetry = result.attemptsUsed < result.maxAttempts;
+  // Chỉ mời làm lại khi còn lượt VÀ bài đang mở (bài đã đóng hoặc tạm đóng thì máy chủ cũng sẽ từ chối).
+  const canRetry = result.attemptsUsed < result.maxAttempts && result.assignmentOpen;
   const access = await getReviewAccess(user.id, id);
 
   return (
@@ -77,6 +78,11 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
           <p role="note" className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-900">
             Đáp án và lời giải sẽ hiện sau khi bài đóng
             {access.closeAt ? ` (${formatVn(access.closeAt)})` : ""}.
+          </p>
+        )}
+        {access?.visibility.kind === "after_last_attempt" && (
+          <p role="note" className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-900">
+            Bạn còn {access.visibility.attemptsLeft} lượt làm. Đáp án và lời giải sẽ hiện khi bạn dùng hết lượt hoặc khi bài đóng.
           </p>
         )}
         {access?.visibility.kind === "never" && (

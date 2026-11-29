@@ -126,7 +126,8 @@ async function main() {
 
   // ----- Bài giao -----
   const mkA = (code: string, examId: string, extra: object = {}) => db.assignment.create({ data: { examId, code, durationMin: 30, maxAttempts: 2, ...extra } });
-  const a1 = await mkA("BAKT22", e1.id, { classId: cls.id, durationMin: 15, shuffleQuestions: true, shuffleOptions: true, showAnswers: "AFTER_SUBMIT" });
+  // BAKT22 chỉ cho làm 1 lần: chế độ "hiện đáp án ngay" chỉ hiện khi học sinh đã dùng hết lượt (xem answer-visibility.ts).
+  const a1 = await mkA("BAKT22", e1.id, { classId: cls.id, durationMin: 15, maxAttempts: 1, shuffleQuestions: true, shuffleOptions: true, showAnswers: "AFTER_SUBMIT" });
   const a2 = await mkA("THUK33", e2.id, { classId: cls.id, durationMin: 90, maxAttempts: 1, showAnswers: "AFTER_CLOSE", closeAt: new Date(Date.now() + 7 * 86400_000) });
   const a3 = await mkA("ETAP44", e1.id, { durationMin: 20, showAnswers: "NEVER" });
   const a4 = await mkA("KTCU55", e1.id, { classId: cls.id, durationMin: 15, showAnswers: "AFTER_CLOSE" });
@@ -174,15 +175,15 @@ async function main() {
     return r.attemptId;
   }
 
-  // a1: 8 học sinh nộp (hs03 làm 2 lần), hs09 đang làm dở, hs10 chưa làm
+  // a1: 8 học sinh nộp, hs09 đang làm dở, hs10 chưa làm
   for (let i = 0; i < 8; i++) await takeExam(i, a1.id, e1.id);
-  await takeExam(2, a1.id, e1.id, { daysAgo: 0 });
   await takeExam(8, a1.id, e1.id, { submit: false });
   // a2: 5 học sinh đầu đã nộp, chế độ "hiện đáp án sau khi đóng" nên chưa xem được đáp án
   for (let i = 0; i < 5; i++) await takeExam(i, a2.id, e2.id);
   // a3: mở cho mọi người có mã, hs12 (ngoài lớp) và hs02 đã làm
   await takeExam(11, a3.id, e1.id);
   await takeExam(1, a3.id, e1.id);
+  await takeExam(1, a3.id, e1.id, { daysAgo: 0 }); // hs02 làm 2 lần (bảng điểm lấy điểm cao nhất)
   // a4: đã đóng, 4 học sinh làm trước giờ đóng, các bạn còn lại "quá hạn"
   for (let i = 0; i < 4; i++) await takeExam(i, a4.id, e1.id, { daysAgo: 4 });
   await db.assignment.update({ where: { id: a4.id }, data: { closeAt: new Date(Date.now() - 2 * 86400_000) } });

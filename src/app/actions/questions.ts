@@ -57,9 +57,21 @@ export async function updateQuestion(
   const existing = await db.question.findFirst({
     where: { id: questionId, authorId: user.id, deletedAt: null },
     // Chỉ tính các đề ĐÃ GIAO: đề chưa giao thì sửa câu hỏi không ảnh hưởng bài làm nào.
-    select: { id: true, _count: { select: { examQuestions: { where: { exam: { assignments: { some: {} } } } } } } },
+    select: {
+      id: true,
+      subjectId: true,
+      // Đếm riêng: đề ĐÃ GIAO (khóa sửa hẳn) và MỌI đề (khóa đổi môn).
+      _count: { select: { examQuestions: { where: { exam: { assignments: { some: {} } } } } } },
+      examQuestions: { take: 1, select: { examId: true } },
+    },
   });
   if (!existing) return { message: "Không tìm thấy câu hỏi." };
+
+  // Câu đã nằm trong một đề (kể cả đề chưa giao) thì không đổi môn: đề chỉ được chứa câu cùng môn
+  // (addQuestionToExam kiểm tra điều này, nên đổi môn ở đây sẽ đi vòng qua quy tắc đó).
+  if (existing.subjectId !== q.subjectId && existing.examQuestions.length > 0) {
+    return { errors: { subjectId: ["Câu hỏi đang nằm trong một đề nên không đổi môn được. Hãy bỏ câu khỏi đề hoặc nhân bản câu hỏi."] } };
+  }
 
   // Câu nằm trong đề đã giao: sửa sẽ làm đổi kết quả các bài đã chấm (đáp án có id riêng).
   if (existing._count.examQuestions > 0) {
