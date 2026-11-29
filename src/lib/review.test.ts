@@ -4,26 +4,29 @@ import { buildQuestionViews } from "./attempt-view";
 import { buildReview, type ReviewAnswer, type ReviewRow } from "./review";
 
 describe("answersVisibility", () => {
-  it("AFTER_SUBMIT: hiện ngay trong mọi trạng thái", () => {
-    for (const s of ["OPEN", "SCHEDULED", "CLOSED", "PAUSED"] as const) {
-      expect(canRevealAnswers("AFTER_SUBMIT", s)).toBe(true);
-    }
+  const ALL = ["OPEN", "SCHEDULED", "CLOSED", "PAUSED"] as const;
+  it("AFTER_SUBMIT: hết lượt thì hiện ngay trong mọi trạng thái", () => {
+    for (const s of ALL) expect(canRevealAnswers("AFTER_SUBMIT", s, 0)).toBe(true);
   });
-  it("AFTER_CLOSE: chỉ hiện khi bài đã đóng hoặc bị đóng thủ công", () => {
-    expect(canRevealAnswers("AFTER_CLOSE", "OPEN")).toBe(false);
-    expect(canRevealAnswers("AFTER_CLOSE", "SCHEDULED")).toBe(false);
-    expect(canRevealAnswers("AFTER_CLOSE", "CLOSED")).toBe(true);
-    expect(canRevealAnswers("AFTER_CLOSE", "PAUSED")).toBe(true);
-    expect(answersVisibility("AFTER_CLOSE", "OPEN")).toEqual({ kind: "after_close" });
+  it("AFTER_SUBMIT: còn lượt thì chưa hiện (chống xem đáp án rồi làm lại), trừ khi bài đã đóng hẳn", () => {
+    expect(answersVisibility("AFTER_SUBMIT", "OPEN", 1)).toEqual({ kind: "after_last_attempt", attemptsLeft: 1 });
+    expect(canRevealAnswers("AFTER_SUBMIT", "PAUSED", 2)).toBe(false); // tạm đóng có thể mở lại
+    expect(canRevealAnswers("AFTER_SUBMIT", "CLOSED", 2)).toBe(true); // đóng hẳn: không ai làm thêm được
+  });
+  it("AFTER_CLOSE: chỉ hiện khi bài đã đóng hẳn, tạm đóng KHÔNG tính", () => {
+    expect(canRevealAnswers("AFTER_CLOSE", "OPEN", 0)).toBe(false);
+    expect(canRevealAnswers("AFTER_CLOSE", "SCHEDULED", 0)).toBe(false);
+    expect(canRevealAnswers("AFTER_CLOSE", "CLOSED", 1)).toBe(true);
+    // Tạm đóng: bạn khác có thể đang làm dở, giáo viên có thể mở lại bài.
+    expect(canRevealAnswers("AFTER_CLOSE", "PAUSED", 0)).toBe(false);
+    expect(answersVisibility("AFTER_CLOSE", "PAUSED", 0)).toEqual({ kind: "after_close" });
   });
   it("NEVER: không bao giờ hiện", () => {
-    for (const s of ["OPEN", "SCHEDULED", "CLOSED", "PAUSED"] as const) {
-      expect(canRevealAnswers("NEVER", s)).toBe(false);
-    }
-    expect(answersVisibility("NEVER", "CLOSED")).toEqual({ kind: "never" });
+    for (const s of ALL) expect(canRevealAnswers("NEVER", s, 0)).toBe(false);
+    expect(answersVisibility("NEVER", "CLOSED", 0)).toEqual({ kind: "never" });
   });
   it("giá trị chế độ lạ thì mặc định không hiện (an toàn)", () => {
-    expect(canRevealAnswers("HACK" as never, "CLOSED")).toBe(false);
+    expect(canRevealAnswers("HACK" as never, "CLOSED", 0)).toBe(false);
   });
 });
 

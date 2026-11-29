@@ -43,8 +43,8 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 
 | Loại | Số lượng | Cách chạy | Bao gồm |
 |---|---|---|---|
-| Test đơn vị | 281 test, 25 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
-| Kiểm thử tích hợp | 72 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm |
+| Test đơn vị | 286 test, 25 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
+| Kiểm thử tích hợp | 88 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm |
 | Kiểm thử trình duyệt | thủ công, ghi lại trong lịch sử commit | – | Luồng đầy đủ giáo viên và học sinh, tấn công (lượt của người khác, lưu sau hạn, nộp hai lần, id giả, open redirect), rà soát tự động giao diện 375px |
 
 Những lỗi thật được tìm ra nhờ kiểm thử (đáng kể khi bảo vệ):
@@ -101,6 +101,12 @@ Mọi chữ người dùng nhập đều qua `safeCell()`, thêm dấu nháy và
 
 **Vì sao câu hỏi trong đề đã giao không sửa được?**
 Đáp án của học sinh lưu theo id đáp án; sửa câu hỏi sẽ tạo lại đáp án và làm sai các bài đã chấm. Thay vào đó có chức năng "Nhân bản".
+
+**Chế độ "hiện đáp án" hoạt động thế nào khi cho làm nhiều lần hoặc tạm đóng bài?**
+"Ngay sau khi nộp" chỉ hiện khi học sinh đã dùng hết lượt (hoặc bài đã đóng hẳn), nếu không học sinh xem đáp án ở lượt 1 rồi làm lại lấy 10 điểm. "Sau khi đóng" chỉ tính khi quá giờ đóng; tạm đóng không tính vì lúc đó bạn khác có thể vẫn đang làm dở và giáo viên có thể mở lại bài. Hai lỗi này được tìm ra khi tự rà soát lại mã và có kiểm tra tích hợp riêng.
+
+**Giới hạn số lần đăng nhập sai có bị vượt bằng cách gửi nhiều yêu cầu cùng lúc không?**
+Không. Lần thử được ghi nhận ngay lúc kiểm tra (`RateLimiter.consume`), trước khi băm mật khẩu; đăng nhập đúng thì hoàn lại. Cách cũ (ghi nhận sau khi biết sai) để hở khoảng thời gian băm mật khẩu cho các yêu cầu song song cùng lọt qua.
 
 **Hạn chế lớn nhất của hệ thống?**
 Giới hạn số lần thử lưu trong bộ nhớ (kém hiệu quả khi nhiều tiến trình), ảnh lưu trên đĩa máy chủ (cần kho ngoài khi deploy), chưa có quên mật khẩu qua email. Đây là các việc ghi rõ cho Giai đoạn 7.

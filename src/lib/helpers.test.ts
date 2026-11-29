@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectImageKind, IMAGE_FILE_PATTERN, IMAGE_URL_PATTERN } from "./image-validate";
+import { checkUploadLength, detectImageKind, IMAGE_FILE_PATTERN, IMAGE_URL_PATTERN, MAX_IMAGE_BYTES, MULTIPART_OVERHEAD } from "./image-validate";
 import { splitMath } from "./math-split";
 import { isNumericAnswer, isShortAnswerCorrect, normalizeShortAnswer } from "./short-answer";
 
@@ -70,6 +70,21 @@ describe("detectImageKind", () => {
   it("RIFF không phải WebP (ví dụ WAV) bị từ chối", () => {
     const wav = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41, 0x56, 0x45]);
     expect(detectImageKind(wav)).toBeNull();
+  });
+});
+
+describe("checkUploadLength", () => {
+  it("thiếu Content-Length (gửi kiểu chunked) thì từ chối, không đọc body", () => {
+    expect(checkUploadLength(null)).toBe("missing");
+    expect(checkUploadLength("")).toBe("missing");
+    expect(checkUploadLength("abc")).toBe("missing");
+    expect(checkUploadLength("-1")).toBe("missing");
+  });
+  it("đúng giới hạn thì nhận, vượt một byte thì quá lớn", () => {
+    expect(checkUploadLength("1000")).toBe("ok");
+    expect(checkUploadLength(String(MAX_IMAGE_BYTES + MULTIPART_OVERHEAD))).toBe("ok");
+    expect(checkUploadLength(String(MAX_IMAGE_BYTES + MULTIPART_OVERHEAD + 1))).toBe("too-large");
+    expect(checkUploadLength("99999999999999999999")).toBe("too-large");
   });
 });
 

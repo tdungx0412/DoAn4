@@ -37,6 +37,29 @@ export class RateLimiter {
     if (this.hits.size > this.maxKeys) this.evict(rule, now);
   }
 
+  /**
+   * Kiểm tra VÀ ghi nhận một lần thử trong cùng một bước (đồng bộ, không có `await` ở giữa).
+   * Dùng thay cho `check` rồi mới `record` sau khi xử lý xong: cách cũ để hở một khoảng (lúc đang băm mật khẩu,
+   * truy vấn CSDL) mà hàng trăm yêu cầu gửi CÙNG LÚC đều đọc thấy "chưa bị chặn" và cùng lọt qua.
+   * Bị chặn thì không ghi nhận gì. Không bị chặn thì trả `ticket` để `release` nếu lần thử hóa ra hợp lệ.
+   */
+  consume(key: string, rule: Rule, now: number = Date.now()): BlockState & { ticket: number | null } {
+    const gate = this.check(key, rule, now);
+    if (gate.blocked) return { ...gate, ticket: null };
+    this.record(key, rule, now);
+    return { ...gate, ticket: now };
+  }
+
+  /** Hoàn lại một lần thử đã `consume` (lần thử thành công thì không tính là thất bại). */
+  release(key: string, ticket: number | null): void {
+    if (ticket === null) return;
+    const list = this.hits.get(key);
+    if (!list) return;
+    const i = list.lastIndexOf(ticket);
+    if (i !== -1) list.splice(i, 1);
+    if (list.length === 0) this.hits.delete(key);
+  }
+
   /** Xóa lịch sử của khóa (ví dụ khi đăng nhập thành công). */
   reset(key: string): void {
     this.hits.delete(key);

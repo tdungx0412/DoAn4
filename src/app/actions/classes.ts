@@ -150,7 +150,8 @@ export async function joinClass(_state: ClassFormState, formData: FormData): Pro
 
   // Chống dò mã lớp: nhập sai quá nhiều lần thì phải đợi.
   const guessKey = `code-guess:${user.id}`;
-  const gate = limiter.check(guessKey, RULES.codeGuess);
+  // Ghi nhận lần thử ngay lúc kiểm tra (xem RateLimiter.consume); mã đúng thì hoàn lại.
+  const gate = limiter.consume(guessKey, RULES.codeGuess);
   if (gate.blocked) return { message: tooManyMessage(gate.retryAfterMs), values };
 
   const cls = await db.class.findUnique({
@@ -159,9 +160,9 @@ export async function joinClass(_state: ClassFormState, formData: FormData): Pro
   });
   // Cùng một thông báo cho mã sai và lớp không nhận thành viên, để không dò được lớp nào tồn tại.
   if (!cls || !canJoinClass(cls)) {
-    limiter.record(guessKey, RULES.codeGuess);
     return { message: "Mã lớp không đúng hoặc lớp hiện không nhận thành viên.", values };
   }
+  limiter.release(guessKey, gate.ticket);
 
   const existing = await db.classMember.findUnique({
     where: { classId_studentId: { classId: cls.id, studentId: user.id } },

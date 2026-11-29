@@ -79,10 +79,17 @@ export async function login(_state: FormState, formData: FormData): Promise<Form
 
   // Chặn sớm (trước cả truy vấn CSDL và băm mật khẩu) nếu email hoặc địa chỉ IP đã thất bại quá nhiều lần.
   // Khóa theo email giữ nguyên tác dụng dù kẻ tấn công giả header x-forwarded-for để đổi IP.
+  // GHI NHẬN lần thử NGAY LÚC kiểm tra (consume), trước khi băm mật khẩu: nếu chỉ ghi khi đã biết sai thì
+  // nhiều yêu cầu gửi cùng lúc đều thấy "chưa bị chặn" và cùng lọt qua. Đăng nhập đúng thì hoàn lại.
   const emailKey = `login:email:${email}`;
   const ipKey = `login:ip:${clientIp(await headers())}`;
-  const blocked = [limiter.check(emailKey, RULES.loginEmail), limiter.check(ipKey, RULES.loginIp)].find((g) => g.blocked);
-  if (blocked) return { message: tooManyMessage(blocked.retryAfterMs), values };
+  const emailGate = limiter.consume(emailKey, RULES.loginEmail);
+  if (emailGate.blocked) return { message: tooManyMessage(emailGate.retryAfterMs), values };
+  const ipGate = limiter.consume(ipKey, RULES.loginIp);
+  if (ipGate.blocked) {
+    limiter.release(emailKey, emailGate.ticket);
+    return { message: tooManyMessage(ipGate.retryAfterMs), values };
+  }
 
   const user = await db.user.findUnique({
     where: { email },
@@ -91,12 +98,11 @@ export async function login(_state: FormState, formData: FormData): Promise<Form
 
   const ok = await compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) {
-    limiter.record(emailKey, RULES.loginEmail);
-    limiter.record(ipKey, RULES.loginIp);
     return { message: "Email hoặc mật khẩu không đúng.", values };
   }
 
   limiter.reset(emailKey); // đăng nhập đúng thì xóa các lần sai trước đó của tài khoản này
+  limiter.release(ipKey, ipGate.ticket); // lần đăng nhập đúng không tính là thất bại của IP
   await createSession(user.id, user.role);
   // Quay lại trang đang định vào (ví dụ link bài thi) nếu đường dẫn an toàn, không thì về trang chủ của vai trò.
   redirect(safeNextPath(formData.get("next")) ?? homePathForRole(user.role));

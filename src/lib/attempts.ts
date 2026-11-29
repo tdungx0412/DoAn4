@@ -112,7 +112,8 @@ export async function startAttempt(studentId: string, assignmentId: string, now:
   const list = () =>
     db.attempt.findMany({ where: { assignmentId, studentId }, select: { id: true, status: true, deadlineAt: true } });
   let existing = await list();
-  const overdue = existing.filter((a) => a.status === "IN_PROGRESS" && now >= a.deadlineAt);
+  // Dùng isExpired (có dung sai GRACE_MS) giống saveAnswer: lượt còn trong thời gian du di vẫn nhận lưu đáp án, chưa được chốt.
+  const overdue = existing.filter((a) => a.status === "IN_PROGRESS" && isExpired(a.deadlineAt, now));
   for (const a of overdue) await finalizeAttempt(a.id, now);
   if (overdue.length > 0) existing = await list();
 
@@ -301,6 +302,8 @@ export type AttemptResult = {
   answeredCount: number;
   startedAt: Date;
   submittedAt: Date;
+  /** Bài đang mở (chưa đóng, không tạm đóng, đã tới giờ mở): còn lượt thì mới làm lại được. */
+  assignmentOpen: boolean;
 };
 
 /** Kết quả tổng quát của một lượt đã nộp (chưa nộp thì trả null). Chi tiết từng câu là Giai đoạn 5. */
@@ -323,7 +326,7 @@ export async function getAttemptResult(studentId: string, attemptId: string, now
       score: true,
       startedAt: true,
       submittedAt: true,
-      assignment: { select: { maxAttempts: true, exam: { select: { title: true, _count: { select: { questions: true } } } } } },
+      assignment: { select: { maxAttempts: true, isActive: true, openAt: true, closeAt: true, exam: { select: { title: true, _count: { select: { questions: true } } } } } },
       answers: { select: { isCorrect: true, selected: true, textAnswer: true } },
     },
   });
@@ -343,6 +346,7 @@ export async function getAttemptResult(studentId: string, attemptId: string, now
     answeredCount: full.answers.filter((a) => a.selected !== null || (a.textAnswer ?? "").trim() !== "").length,
     startedAt: full.startedAt,
     submittedAt: full.submittedAt,
+    assignmentOpen: assignmentStatus(full.assignment, now) === "OPEN",
   };
 }
 

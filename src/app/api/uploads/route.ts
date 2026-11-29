@@ -1,9 +1,6 @@
 import { getCurrentUser } from "@/lib/dal";
-import { detectImageKind, MAX_IMAGE_BYTES } from "@/lib/image-validate";
+import { checkUploadLength, detectImageKind, MAX_IMAGE_BYTES } from "@/lib/image-validate";
 import { saveImage } from "@/lib/storage";
-
-// Phần thừa của multipart (ranh giới, tên trường) so với kích thước file.
-const MULTIPART_OVERHEAD = 16 * 1024;
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -12,9 +9,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "Chỉ giáo viên được tải ảnh lên." }, { status: 403 });
   }
 
-  // Từ chối sớm theo Content-Length, trước khi đọc cả nội dung.
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (!Number.isFinite(length) || length > MAX_IMAGE_BYTES + MULTIPART_OVERHEAD) {
+  // Từ chối sớm theo Content-Length, trước khi đọc nội dung. BẮT BUỘC có header này (xem checkUploadLength):
+  // thiếu thì formData() bên dưới sẽ đọc TOÀN BỘ body vào bộ nhớ trước khi kịp so file.size.
+  // Trình duyệt luôn gửi Content-Length khi tải FormData lên, nên người dùng bình thường không bị ảnh hưởng.
+  const lengthCheck = checkUploadLength(request.headers.get("content-length"));
+  if (lengthCheck === "missing") {
+    return Response.json({ error: "Thiếu kích thước dữ liệu gửi lên." }, { status: 411 });
+  }
+  if (lengthCheck === "too-large") {
     return Response.json({ error: "Ảnh quá lớn (tối đa 2MB)." }, { status: 413 });
   }
 

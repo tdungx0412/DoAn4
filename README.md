@@ -87,7 +87,7 @@ Khi khởi động, hệ thống tự kiểm tra `.env` và dừng kèm lời nh
 | `npm run dev` | Chạy chế độ phát triển |
 | `npm run build` / `npm start` | Build và chạy bản thật |
 | `npm test` | Test đơn vị (Vitest) |
-| `npm run test:integration` | Kiểm thử tích hợp trên CSDL thật (72 kiểm tra: chấm điểm, hết giờ, chạy song song, rò rỉ đáp án, quyền truy cập) |
+| `npm run test:integration` | Kiểm thử tích hợp trên CSDL thật (88 kiểm tra: chấm điểm, hết giờ, chạy song song, rò rỉ đáp án, quyền truy cập) |
 | `npm run lint` · `npm run typecheck` | Kiểm tra mã và kiểu |
 | `npm run db:migrate` | Tạo migration mới khi sửa `prisma/schema.prisma` |
 | `npm run db:demo` · `db:demo:clear` | Tạo / xóa dữ liệu demo |

@@ -16,9 +16,11 @@ const attemptSelect = {
   attemptNo: true,
   submittedAt: true,
   questionOrder: true,
+  assignmentId: true,
   assignment: {
     select: {
       examId: true,
+      maxAttempts: true,
       isActive: true,
       openAt: true,
       closeAt: true,
@@ -31,12 +33,24 @@ const attemptSelect = {
 
 export type ReviewAccess = { visibility: AnswersVisibility; closeAt: Date | null };
 
+type AttemptForVisibility = {
+  assignmentId: string;
+  assignment: { isActive: boolean; openAt: Date | null; closeAt: Date | null; showAnswers: AnswersVisibilityMode; maxAttempts: number };
+};
+type AnswersVisibilityMode = Parameters<typeof answersVisibility>[0];
+
+/** Quyền xem đáp án của một lượt: cần biết trạng thái bài và số lượt học sinh còn được làm. */
+async function visibilityFor(studentId: string, attempt: AttemptForVisibility, now: Date): Promise<AnswersVisibility> {
+  const used = await db.attempt.count({ where: { assignmentId: attempt.assignmentId, studentId } });
+  const status = assignmentStatus(attempt.assignment, now);
+  return answersVisibility(attempt.assignment.showAnswers, status, Math.max(0, attempt.assignment.maxAttempts - used));
+}
+
 /** Học sinh được xem đáp án của lượt đã nộp này chưa (chưa nộp hoặc không phải của mình thì trả null). */
 export async function getReviewAccess(studentId: string, attemptId: string, now: Date = new Date()): Promise<ReviewAccess | null> {
   const attempt = await db.attempt.findFirst({ where: { id: attemptId, studentId }, select: attemptSelect });
   if (!attempt || attempt.status !== "SUBMITTED") return null;
-  const status = assignmentStatus(attempt.assignment, now);
-  return { visibility: answersVisibility(attempt.assignment.showAnswers, status), closeAt: attempt.assignment.closeAt };
+  return { visibility: await visibilityFor(studentId, attempt, now), closeAt: attempt.assignment.closeAt };
 }
 
 export type ReviewResult =
@@ -61,7 +75,7 @@ export async function getAttemptReview(studentId: string, attemptId: string, now
   }
 
   const title = attempt.assignment.exam.title;
-  const visibility = answersVisibility(attempt.assignment.showAnswers, assignmentStatus(attempt.assignment, now));
+  const visibility = await visibilityFor(studentId, attempt, now);
   if (visibility.kind !== "available") {
     return { kind: "hidden", visibility, closeAt: attempt.assignment.closeAt, title };
   }

@@ -23,3 +23,16 @@ export function detectImageKind(bytes: Uint8Array): ImageKind | null {
 export const IMAGE_URL_PATTERN = /^\/api\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/;
 
 export const IMAGE_FILE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/;
+
+/** Phần thừa của multipart (ranh giới, tên trường) so với kích thước file. */
+export const MULTIPART_OVERHEAD = 16 * 1024;
+
+/**
+ * Kiểm tra header Content-Length của yêu cầu tải ảnh, TRƯỚC khi đọc nội dung.
+ * Thiếu header (gửi kiểu "chunked") thì từ chối: khi đó không biết trước kích thước và việc đọc form
+ * sẽ gom toàn bộ body vào bộ nhớ. Có header thì máy chủ HTTP chỉ đọc đúng chừng đó byte.
+ */
+export function checkUploadLength(raw: string | null): "ok" | "missing" | "too-large" {
+  if (raw === null || !/^\d+$/.test(raw.trim())) return "missing";
+  return Number(raw.trim()) > MAX_IMAGE_BYTES + MULTIPART_OVERHEAD ? "too-large" : "ok";
+}

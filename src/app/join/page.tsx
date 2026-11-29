@@ -53,10 +53,11 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
 
   // Chống dò mã bài: tra mã sai quá nhiều lần thì phải đợi (dùng chung bộ đếm với nhập mã lớp).
   const guessKey = `code-guess:${user.id}`;
-  const gate = limiter.check(guessKey, RULES.codeGuess);
-  const throttled = code.trim() !== "" && gate.blocked;
+  // Ghi nhận lần tra ngay lúc kiểm tra (xem RateLimiter.consume); mã có thật thì hoàn lại.
+  const gate = code.trim() !== "" ? limiter.consume(guessKey, RULES.codeGuess) : null;
+  const throttled = gate?.blocked ?? false;
   const info = code.trim() && !throttled ? await getJoinInfo(user.id, code) : null;
-  if (info?.kind === "not-found") limiter.record(guessKey, RULES.codeGuess);
+  if (gate && info && info.kind !== "not-found") limiter.release(guessKey, gate.ticket);
 
   return (
     <>
@@ -88,7 +89,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
 
         {throttled && (
           <p role="alert" className="rounded-lg bg-amber-50 px-4 py-3 text-amber-900">
-            {tooManyMessage(gate.retryAfterMs)}
+            {tooManyMessage(gate?.retryAfterMs ?? 0)}
           </p>
         )}
 

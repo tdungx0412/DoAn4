@@ -32,7 +32,8 @@ export async function changePassword(_state: AccountFormState, formData: FormDat
   const user = await requireUser();
 
   const gateKey = `pw-change:${user.id}`;
-  const gate = limiter.check(gateKey, RULES.passwordChange);
+  // Ghi nhận lần thử ngay lúc kiểm tra (xem RateLimiter.consume), không đợi băm xong mới ghi.
+  const gate = limiter.consume(gateKey, RULES.passwordChange);
   if (gate.blocked) return { message: tooManyMessage(gate.retryAfterMs) };
 
   const parsed = ChangePasswordSchema.safeParse({
@@ -40,12 +41,14 @@ export async function changePassword(_state: AccountFormState, formData: FormDat
     newPassword: formData.get("newPassword"),
     confirmPassword: formData.get("confirmPassword"),
   });
-  if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
+  if (!parsed.success) {
+    limiter.release(gateKey, gate.ticket); // nhập thiếu/sai định dạng không phải lần đoán mật khẩu
+    return { errors: z.flattenError(parsed.error).fieldErrors };
+  }
 
   const row = await db.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
   const correct = row ? await compare(parsed.data.currentPassword, row.passwordHash) : false;
   if (!correct) {
-    limiter.record(gateKey, RULES.passwordChange);
     return { errors: { currentPassword: ["Mật khẩu hiện tại không đúng."] } };
   }
 
