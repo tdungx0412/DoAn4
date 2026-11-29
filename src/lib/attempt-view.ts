@@ -1,14 +1,17 @@
+import { renderMathToHtml } from "@/lib/math-html";
 import { seededShuffle } from "@/lib/shuffle";
 
 // Dữ liệu câu hỏi gửi cho HỌC SINH khi đang làm bài.
 // Cố ý KHÔNG có isCorrect, correctText, explanation: hàm bên dưới chỉ chép đúng các trường được phép
 // (danh sách trắng), nên dù nơi gọi lỡ truy vấn dư dữ liệu thì đáp án cũng không lọt xuống trình duyệt.
 
-export type ViewOption = { id: string; label: string; content: string };
+/** `contentHtml`: nội dung đã dựng công thức sẵn ở máy chủ (renderMathToHtml), để trình duyệt không cần KaTeX. */
+export type ViewOption = { id: string; label: string; content: string; contentHtml: string };
 export type ViewQuestion = {
   id: string;
   type: "SINGLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER";
   content: string;
+  contentHtml: string;
   imageUrl: string | null;
   points: number;
   options: ViewOption[];
@@ -68,14 +71,22 @@ export function buildQuestionViews(
     const q = row.question;
     // Chỉ chép đúng các trường được phép (danh sách trắng), không bao giờ có isCorrect.
     const options = displayOptions(
-      q.options.map((o) => ({ id: o.id, label: o.label, content: o.content })),
+      q.options.map((o) => ({ id: o.id, label: o.label, content: o.content, contentHtml: renderMathToHtml(o.content) })),
       q.type,
       shuffleOptions,
       attemptId,
       q.id,
     );
 
-    return { id: q.id, type: q.type, content: q.content, imageUrl: q.imageUrl, points: row.points, options };
+    return {
+      id: q.id,
+      type: q.type,
+      content: q.content,
+      contentHtml: renderMathToHtml(q.content),
+      imageUrl: q.imageUrl,
+      points: row.points,
+      options,
+    };
   });
 }
 

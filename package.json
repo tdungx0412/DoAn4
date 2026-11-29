@@ -15,7 +15,8 @@
     "db:seed": "prisma db seed",
     "db:demo": "tsx --conditions=react-server prisma/demo.ts",
     "db:demo:clear": "tsx --conditions=react-server prisma/demo.ts --clear",
-    "test:integration": "tsx --conditions=react-server scripts/integration.ts"
+    "test:integration": "tsx --conditions=react-server scripts/integration.ts",
+    "test:load": "tsx --conditions=react-server scripts/load-test.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",

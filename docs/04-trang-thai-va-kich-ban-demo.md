@@ -43,9 +43,28 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 
 | Loại | Số lượng | Cách chạy | Bao gồm |
 |---|---|---|---|
-| Test đơn vị | 286 test, 25 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
+| Test đơn vị | 293 test, 26 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
 | Kiểm thử tích hợp | 88 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm |
+| Kiểm thử tải | 100 học sinh × đề 40 câu | `npm run test:load` | Cùng bắt đầu, cùng lưu 4.000 câu, cùng nộp lúc hết giờ; chấm lại độc lập để chắc điểm không lệch. Kết quả ở mục 3.1 |
 | Kiểm thử trình duyệt | thủ công, ghi lại trong lịch sử commit | – | Luồng đầy đủ giáo viên và học sinh, tấn công (lượt của người khác, lưu sau hạn, nộp hai lần, id giả, open redirect), rà soát tự động giao diện 375px |
+
+### 3.1 Kiểm thử tải và tối ưu
+
+Đo trên máy cá nhân (MySQL 8, một tiến trình Node), gọi thẳng các hàm xử lý ở máy chủ (không tính mạng và dựng giao diện):
+
+| Chỉ số (100 học sinh, đề 40 câu) | Trước tối ưu | Sau tối ưu |
+|---|---|---|
+| Bài nộp thành công khi cả lớp nộp cùng lúc | **40/100** (60 bài lỗi P2028: giao dịch chờ kết nối quá 2 giây) | **100/100**, điểm khớp 100% khi chấm lại |
+| Thời gian nộp một bài (p95) | 2,5 giây (khi không lỗi) | 1,1 giây |
+| Lưu một câu (trung bình) | ~0,5 giây | ~0,5 giây |
+| 300 học sinh nộp cùng lúc | – | 300/300, xong trong 3,8 giây |
+
+- **Lưu một câu 0,5 giây là kịch bản cực đoan**: 100 học sinh bấm liên tục không nghỉ (4.000 lần lưu trong 20 giây, khoảng 200 lần/giây). Một học sinh lưu riêng lẻ chỉ mất ~13 ms; thực tế mỗi học sinh vài chục giây mới chọn một đáp án.
+- **Sửa:** chấm bài ghi gộp (tạo một lần các câu chưa có bản ghi, gom các câu cùng điểm vào một lệnh cập nhật: đề 40 câu từ ~40 lệnh còn ~3-6 lệnh, khóa dòng ngắn hơn) và cho giao dịch chờ kết nối tối đa 15 giây thay vì 2 giây.
+- **Đã thử và bỏ:** tăng số kết nối CSDL từ 10 lên 20 không nhanh hơn (nút thắt không nằm ở số kết nối), nên giữ mặc định.
+- **Trang chủ giáo viên:** trước đây tải MỌI bài giao kèm MỌI lượt làm chỉ để đếm bài đang mở; nay lọc bài đang mở ngay trong truy vấn và để CSDL đếm (đã so kết quả trước/sau trên dữ liệu demo: giống hệt).
+- **Chỉ mục:** chạy EXPLAIN trên 3.000 câu hỏi và 300 lượt làm; chỉ ngân hàng câu hỏi phải đọc ~1.500 dòng rồi sắp xếp lại. Thêm chỉ mục `Question(authorId, deletedAt, createdAt)`: 7,4 ms còn 1,3 ms. Các truy vấn khác đã dùng chỉ mục sẵn có nên không thêm.
+- **Trang làm bài nhẹ hơn:** công thức KaTeX được dựng sẵn ở máy chủ, trình duyệt của học sinh không còn tải thư viện KaTeX (~265 KB). Trang soạn câu hỏi vẫn dùng KaTeX ở trình duyệt để xem trước khi gõ.
 
 Những lỗi thật được tìm ra nhờ kiểm thử (đáng kể khi bảo vệ):
 - Vòng lặp nộp bài vô hạn do `redirect()` trong Server Action gọi từ trình duyệt (tìm ra nhờ đọc nhật ký máy chủ).
@@ -107,6 +126,9 @@ Mọi chữ người dùng nhập đều qua `safeCell()`, thêm dấu nháy và
 
 **Giới hạn số lần đăng nhập sai có bị vượt bằng cách gửi nhiều yêu cầu cùng lúc không?**
 Không. Lần thử được ghi nhận ngay lúc kiểm tra (`RateLimiter.consume`), trước khi băm mật khẩu; đăng nhập đúng thì hoàn lại. Cách cũ (ghi nhận sau khi biết sai) để hở khoảng thời gian băm mật khẩu cho các yêu cầu song song cùng lọt qua.
+
+**Hệ thống chịu được bao nhiêu học sinh làm cùng lúc?**
+Đã kiểm thử tải 100 học sinh cùng làm đề 40 câu và cùng nộp lúc hết giờ: 100/100 bài nộp thành công, điểm khớp khi chấm lại độc lập; thử 300 học sinh cũng không lỗi. Chính kiểm thử này tìm ra lỗi 60/100 bài nộp hỏng khi nộp cùng lúc, đã sửa (xem mục 3.1).
 
 **Hạn chế lớn nhất của hệ thống?**
 Giới hạn số lần thử lưu trong bộ nhớ (kém hiệu quả khi nhiều tiến trình), ảnh lưu trên đĩa máy chủ (cần kho ngoài khi deploy), chưa có quên mật khẩu qua email. Đây là các việc ghi rõ cho Giai đoạn 7.
