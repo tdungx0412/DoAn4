@@ -88,11 +88,12 @@ Khi khởi động, hệ thống tự kiểm tra `.env` và dừng kèm lời nh
 | `npm run build` / `npm start` | Build và chạy bản thật |
 | `npm test` | Test đơn vị (Vitest) |
 | `npm run test:integration` | Kiểm thử tích hợp trên CSDL thật (88 kiểm tra: chấm điểm, hết giờ, chạy song song, rò rỉ đáp án, quyền truy cập) |
+| `npm run test:load` | Kiểm thử tải: 100 học sinh cùng làm đề 40 câu, cùng nộp lúc hết giờ (đo thời gian, kiểm tra điểm không lệch) |
 | `npm run lint` · `npm run typecheck` | Kiểm tra mã và kiểu |
 | `npm run db:migrate` | Tạo migration mới khi sửa `prisma/schema.prisma` |
 | `npm run db:demo` · `db:demo:clear` | Tạo / xóa dữ liệu demo |
 
-Các script kiểm thử và demo chỉ tạo và xóa dữ liệu có email đuôi `@demo.local` hoặc `@itest.local`, không đụng dữ liệu thật và từ chối chạy khi `NODE_ENV=production`.
+Các script kiểm thử và demo chỉ tạo và xóa dữ liệu có email đuôi `@demo.local`, `@itest.local` hoặc `@load.local`, không đụng dữ liệu thật và từ chối chạy khi `NODE_ENV=production`.
 
 ## Cấu trúc
 

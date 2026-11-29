@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MathText } from "@/components/math-text";
+import { MathHtml } from "@/components/math-html";
 import { inputClass } from "@/components/field";
 import type { ViewQuestion } from "@/lib/attempt-view";
 
@@ -44,7 +44,7 @@ export function QuestionInput({
               className="mt-1 size-5"
             />
             <span className="font-semibold">{o.label}.</span>
-            <MathText text={o.content} />
+            <MathHtml html={o.contentHtml} />
           </label>
         ))}
         {selected && (
@@ -66,7 +66,7 @@ export function QuestionInput({
           <div key={o.id} className="rounded-lg border border-slate-200 p-3">
             <div className="mb-2 flex gap-2">
               <span className="font-semibold">{o.label})</span>
-              <MathText text={o.content} />
+              <MathHtml html={o.contentHtml} />
             </div>
             <div className="flex gap-3">
               {[

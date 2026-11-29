@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { recordTabLeaveAction, saveAnswerAction, submitAttemptAction, type SaveAnswerResult } from "@/app/actions/attempts";
-import { MathText } from "@/components/math-text";
+import { MathHtml } from "@/components/math-html";
 import { QuestionInput, type AnswerValue } from "@/components/question-input";
 import { btnPrimary, btnSecondary, card } from "@/components/ui";
 import { isAnswered } from "@/lib/answer-validate";
@@ -343,7 +343,7 @@ export function ExamRunner({ view }: { view: AttemptView }) {
           </div>
 
           <div>
-            <MathText text={current.content} />
+            <MathHtml html={current.contentHtml} />
           </div>
           {current.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element

@@ -88,6 +88,8 @@ model Question {
   answers Answer[]
 
   @@index([authorId, subjectId])
+  // Ngân hàng câu hỏi: lọc câu chưa xóa của giáo viên, mới nhất trước (đọc thẳng theo thứ tự, không phải sắp xếp lại).
+  @@index([authorId, deletedAt, createdAt])
 }
 
 model Option {

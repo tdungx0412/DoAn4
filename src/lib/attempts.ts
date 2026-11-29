@@ -18,6 +18,12 @@ import { seededShuffle } from "@/lib/shuffle";
 // Mọi hàm ở đây nhận studentId đã được xác thực ở lớp Server Action và luôn gắn studentId vào truy vấn,
 // nên học sinh chỉ chạm được vào lượt làm của chính mình.
 
+/**
+ * Lúc hết giờ cả lớp nộp cùng lúc: giao dịch phải xếp hàng chờ kết nối CSDL. Mặc định của Prisma chỉ chờ 2 giây
+ * rồi báo lỗi P2028 (kiểm thử tải 100 học sinh: 60/100 bài nộp hỏng). Cho chờ lâu hơn để xếp hàng thay vì hỏng.
+ */
+const TX_OPTIONS = { maxWait: 15_000, timeout: 20_000 } as const;
+
 function isUniqueViolation(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 }
@@ -63,11 +69,28 @@ export async function finalizeAttempt(attemptId: string, now: Date = new Date())
     const graded = gradeAttempt(questions, answerMap);
 
     // Mỗi câu có đúng một bản ghi Answer (câu bỏ trống cũng có, để thống kê sau này).
+    // Ghi GỘP thay vì từng câu một: câu chưa có bản ghi thì tạo một lần (createMany), câu đã có thì gom theo
+    // cặp (điểm, đúng/sai) và cập nhật mỗi nhóm bằng một lệnh. Đề 40 câu từ ~40 lệnh còn ~3-6 lệnh,
+    // nên dòng Attempt bị khóa ngắn hơn và nhiều bài nộp cùng lúc (lúc hết giờ) không phải xếp hàng lâu.
+    const existing = new Set(answers.map((a) => a.questionId));
+    const missing = graded.items.filter((i) => !existing.has(i.questionId));
+    if (missing.length > 0) {
+      await tx.answer.createMany({
+        data: missing.map((i) => ({ attemptId, questionId: i.questionId, score: i.score, isCorrect: i.isCorrect })),
+      });
+    }
+    const groups = new Map<string, { score: number; isCorrect: boolean; ids: string[] }>();
     for (const item of graded.items) {
-      await tx.answer.upsert({
-        where: { attemptId_questionId: { attemptId, questionId: item.questionId } },
-        create: { attemptId, questionId: item.questionId, score: item.score, isCorrect: item.isCorrect },
-        update: { score: item.score, isCorrect: item.isCorrect },
+      if (!existing.has(item.questionId)) continue;
+      const key = `${item.score}|${item.isCorrect}`;
+      const g = groups.get(key);
+      if (g) g.ids.push(item.questionId);
+      else groups.set(key, { score: item.score, isCorrect: item.isCorrect, ids: [item.questionId] });
+    }
+    for (const g of groups.values()) {
+      await tx.answer.updateMany({
+        where: { attemptId, questionId: { in: g.ids } },
+        data: { score: g.score, isCorrect: g.isCorrect },
       });
     }
 
@@ -79,7 +102,7 @@ export async function finalizeAttempt(attemptId: string, now: Date = new Date())
         score: graded.score10,
       },
     });
-  });
+  }, TX_OPTIONS);
 }
 
 // ---------- Bắt đầu ----------
@@ -213,7 +236,7 @@ export async function saveAnswer(
       update: { selected, textAnswer: parsed.textAnswer },
     });
     return { ok: true };
-  });
+  }, TX_OPTIONS);
 }
 
 // ---------- Nộp ----------
