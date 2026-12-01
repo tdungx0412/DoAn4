@@ -52,6 +52,7 @@ export async function createAssignment(_state: AssignmentFormState, formData: Fo
           shuffleQuestions: a.shuffleQuestions,
           shuffleOptions: a.shuffleOptions,
           showAnswers: a.showAnswers,
+          showLeaderboard: a.showLeaderboard,
         },
         select: { id: true },
       });
@@ -75,4 +76,15 @@ export async function setAssignmentActive(assignmentId: string, active: boolean)
   });
   revalidatePath(`/teacher/assignments/${assignmentId}`);
   revalidatePath("/teacher/assignments");
+}
+
+/** Bật hoặc tắt bảng xếp hạng với học sinh. Quyền sở hữu kiểm tra qua chủ sở hữu của đề ngay trong truy vấn. */
+export async function setLeaderboardVisible(assignmentId: string, visible: boolean) {
+  const user = await requireRole("TEACHER");
+  await db.assignment.updateMany({
+    where: { id: assignmentId, exam: { ownerId: user.id } },
+    data: { showLeaderboard: visible },
+  });
+  revalidatePath(`/teacher/assignments/${assignmentId}`);
+  revalidatePath(`/teacher/assignments/${assignmentId}/results`);
 }
