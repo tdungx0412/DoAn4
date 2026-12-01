@@ -22,7 +22,7 @@ Khi khởi động bản thật, hệ thống tự kiểm tra cấu hình. Nếu
 Làm từ chiều hôm trước, lặp lại lần cuối sáng hôm đó.
 
 - [ ] MySQL đang chạy (Windows: `services.msc` → dịch vụ `MySQL80` ở trạng thái Running).
-- [ ] File `.env` có `DATABASE_URL` đúng mật khẩu và `SESSION_SECRET` dài.
+- [ ] File `.env` có `DATABASE_URL` đúng mật khẩu, có `?allowPublicKeyRetrieval=true` ở cuối, và `SESSION_SECRET` dài.
 - [ ] `npm run db:demo` để đưa dữ liệu demo về trạng thái ban đầu (xóa mọi thay đổi do lần thử trước, kể cả mật khẩu).
 - [ ] `npm run build` rồi `npm start`, mở `/api/health` thấy `ok`.
 - [ ] Đăng nhập `hs01@demo.local`, mở mục *Luyện tập*: thấy đủ 9 môn, làm thử một đề, nộp xong xem được đáp án và lời giải.
@@ -54,6 +54,7 @@ Với dữ liệu demo thì không cần sao lưu: `npm run db:demo` tạo lại
 |---|---|
 | Khởi động báo "Cấu hình chưa đúng" | Làm theo từng dòng thông báo: sửa `.env` |
 | `/api/health` trả `error` hoặc trang báo lỗi kết nối | MySQL chưa chạy hoặc sai mật khẩu trong `DATABASE_URL`. Khởi động dịch vụ `MySQL80` |
+| Lỗi `pool failed to retrieve a connection` / `RSA public key is not available` ngay sau khi bật lại máy | MySQL 8 cần lấy khóa RSA ở lần kết nối đầu. Thêm `?allowPublicKeyRetrieval=true` vào cuối `DATABASE_URL` trong `.env` (chỉ với MySQL ở localhost) |
 | "Port 3000 is already in use" | Còn một máy chủ cũ đang chạy. `netstat -ano \| findstr :3000` rồi `taskkill /PID <số> /F` |
 | Đăng nhập không được dù đúng mật khẩu | Bạn đang mở bằng địa chỉ mạng (mục 1), hoặc bị giới hạn số lần thử (đợi 15 phút hoặc khởi động lại máy chủ) |
 | Quên mật khẩu tài khoản demo | `npm run db:demo` đặt lại về `Demo@12345` |

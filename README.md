@@ -33,7 +33,7 @@ npm install
 
 2. Sao chép `.env.example` thành `.env` rồi điền hai giá trị:
 
-   - `DATABASE_URL` – ví dụ `mysql://root:MAT_KHAU@localhost:3306/luyenthi`
+   - `DATABASE_URL` – ví dụ `mysql://root:MAT_KHAU@localhost:3306/luyenthi?allowPublicKeyRetrieval=true` (tham số cuối cần cho MySQL 8 sau khi máy khởi động lại; chỉ dùng với localhost)
    - `SESSION_SECRET` – chuỗi ngẫu nhiên dài. Tạo bằng:
 
    ```powershell
