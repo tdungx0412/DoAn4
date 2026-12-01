@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { firstUnanswered, learnAccess, learnFeedback, summarizeLearn, type FeedbackQuestion } from "./learn-rules";
 
-const PUB = { isPublic: true, isActive: true, classId: null };
+const PUB = { isPublic: true, isActive: true, classId: null, showAnswers: "AFTER_SUBMIT" as const };
 
 describe("learnAccess", () => {
   it("đề luyện tập đang mở và đã nộp 1 lần thì được luyện", () => {
@@ -17,8 +17,12 @@ describe("learnAccess", () => {
   it("chưa nộp lần nào thì phải làm bài trước", () => {
     expect(learnAccess(PUB, 0)).toBe("need_attempt");
   });
+  it("đề không cho hiện đáp án (theo answer-visibility) thì không luyện được", () => {
+    expect(learnAccess({ ...PUB, showAnswers: "NEVER" }, 3)).toBe("answers_hidden");
+    expect(learnAccess({ ...PUB, showAnswers: "AFTER_CLOSE" }, 3)).toBe("answers_hidden");
+  });
   it("thứ tự ưu tiên: không công khai → đóng → chưa nộp", () => {
-    expect(learnAccess({ isPublic: false, isActive: false, classId: null }, 0)).toBe("not_practice");
+    expect(learnAccess({ ...PUB, isPublic: false, isActive: false }, 0)).toBe("not_practice");
     expect(learnAccess({ ...PUB, isActive: false }, 0)).toBe("closed");
   });
 });

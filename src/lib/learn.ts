@@ -19,6 +19,7 @@ export type AnswerOutcome = { ok: true; questionId: string; result: LearnResult;
 const DENY_MESSAGE: Record<Exclude<LearnAccess, "ok"> | "not_found", string> = {
   need_attempt: "Hãy làm bài một lần trước khi luyện từng câu.",
   closed: "Đề này đang tạm đóng.",
+  answers_hidden: "Đề này không cho xem đáp án nên không có chế độ luyện từng câu.",
   not_practice: "Không tìm thấy đề luyện tập.",
   not_found: "Không tìm thấy đề luyện tập.",
 };
@@ -28,7 +29,7 @@ export const learnDenyMessage = (reason: Exclude<LearnAccess, "ok"> | "not_found
 async function checkAccess(studentId: string, assignmentId: string) {
   const a = await db.assignment.findUnique({
     where: { id: assignmentId },
-    select: { isPublic: true, isActive: true, classId: true, examId: true, exam: { select: { title: true } } },
+    select: { isPublic: true, isActive: true, classId: true, showAnswers: true, examId: true, exam: { select: { title: true } } },
   });
   if (!a) return { ok: false as const, reason: "not_found" as const };
   const submitted = await db.attempt.count({ where: { assignmentId, studentId, status: "SUBMITTED" } });
