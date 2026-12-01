@@ -14,6 +14,7 @@ import "dotenv/config";
 import { hashSync } from "bcryptjs";
 import { db } from "../src/lib/db";
 import { saveAnswer, startAttempt, submitAttempt } from "../src/lib/attempts";
+import { PRACTICE_OWNER_EMAIL, seedPractice } from "./practice-seed";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Từ chối chạy: script demo không được chạy khi NODE_ENV=production.");
@@ -188,6 +189,9 @@ async function main() {
   for (let i = 0; i < 4; i++) await takeExam(i, a4.id, e1.id, { daysAgo: 4 });
   await db.assignment.update({ where: { id: a4.id }, data: { closeAt: new Date(Date.now() - 2 * 86400_000) } });
 
+  // Kho đề luyện tập (cleanup() ở đầu đã xóa cùng dữ liệu @demo.local nên phải nạp lại).
+  const practice = await seedPractice(DEMO_PASSWORD);
+
   console.log("\n=== DỮ LIỆU DEMO ĐÃ SẴN SÀNG ===");
   console.log(`Mật khẩu của mọi tài khoản demo: ${DEMO_PASSWORD}`);
   console.log(`Giáo viên : gv.hoa${DOMAIN}  (có lớp, câu hỏi, đề, bài giao, kết quả)`);
@@ -197,6 +201,7 @@ async function main() {
   console.log("Mã lớp    : MATH22 (duyệt tay)");
   console.log("Mã bài    : BAKT22 (kiểm tra 15 phút, hiện đáp án ngay) | THUK33 (đề thử 90 phút, hiện đáp án sau khi đóng)");
   console.log("            ETAP44 (mở cho mọi người, không hiện đáp án) | KTCU55 (đã đóng)");
+  console.log(`Kho đề    : ${practice.exams} đề luyện tập, ${practice.questions} câu (chủ sở hữu ${PRACTICE_OWNER_EMAIL}), học sinh vào mục "Luyện tập"`);
 }
 
 main()
