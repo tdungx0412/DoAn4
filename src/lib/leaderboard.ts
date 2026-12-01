@@ -2,6 +2,8 @@
 import { compareVietnameseNames } from "@/lib/stats";
 
 export type LeaderboardAttempt = {
+  /** Lần làm thứ mấy của học sinh trong bài giao (1, 2, ...). */
+  attemptNo: number;
   studentId: string;
   name: string;
   /** Chỉ dùng để xếp tên ổn định khi hòa mọi tiêu chí; không bao giờ đưa ra kết quả. */
@@ -13,7 +15,15 @@ export type LeaderboardAttempt = {
 };
 
 export type LeaderboardEntry = { rank: number; studentId: string; name: string; score: number; durationSec: number; isMe: boolean };
-export type Leaderboard = { top: LeaderboardEntry[]; me: LeaderboardEntry | null; total: number };
+export type Leaderboard = { top: LeaderboardEntry[]; me: LeaderboardEntry | null; total: number; mode: LeaderboardMode };
+
+/**
+ * Cách chọn lượt đại diện:
+ *  - "best": lượt điểm cao nhất (bài giao của giáo viên, giống bảng điểm).
+ *  - "first": chỉ lần làm đầu tiên. Dùng cho đề luyện tập: đề này hiện đáp án ngay sau mỗi lần nộp và cho làm nhiều lần,
+ *    nếu tính lượt tốt nhất thì học sinh xem đáp án rồi làm lại thật nhanh là luôn đứng đầu.
+ */
+export type LeaderboardMode = "best" | "first";
 
 /** Học sinh thấy tối đa 10 người đầu (không phơi điểm của các bạn điểm thấp). */
 export const LEADERBOARD_SIZE = 10;
@@ -29,9 +39,15 @@ function compareBest(a: Best, b: Best): number {
  * Xếp hạng học sinh theo lượt đại diện: điểm cao nhất; hòa thì lượt làm nhanh nhất, rồi nộp sớm nhất.
  * Chỉ tính lượt đã nộp và có điểm. Thứ tự: điểm giảm dần → thời gian làm → giờ nộp → tên (kiểu Việt Nam).
  */
-export function buildLeaderboard(attempts: readonly LeaderboardAttempt[], meId: string | null, size: number = LEADERBOARD_SIZE): Leaderboard {
+export function buildLeaderboard(
+  attempts: readonly LeaderboardAttempt[],
+  meId: string | null,
+  size: number = LEADERBOARD_SIZE,
+  mode: LeaderboardMode = "best",
+): Leaderboard {
   const best = new Map<string, Best>();
   for (const a of attempts) {
+    if (mode === "first" && a.attemptNo !== 1) continue;
     if (a.status !== "SUBMITTED" || a.score === null || a.submittedAt === null) continue;
     const cand: Best = {
       studentId: a.studentId,
@@ -56,5 +72,5 @@ export function buildLeaderboard(attempts: readonly LeaderboardAttempt[], meId: 
       isMe: b.studentId === meId,
     }));
 
-  return { top: ranked.slice(0, size), me: ranked.find((e) => e.isMe) ?? null, total: ranked.length };
+  return { top: ranked.slice(0, size), me: ranked.find((e) => e.isMe) ?? null, total: ranked.length, mode };
 }

@@ -93,6 +93,10 @@ Bạn hạng 14/32 · 6,50 điểm                 (dòng của mình tô nổi 
 - Vị trí và kiểu dáng chính xác của khối trên hai trang, theo các `card` hiện có.
 - Định dạng thời gian làm (dùng hàm định dạng hiện có nếu có).
 
+## 5b. Bổ sung sau rà soát (người dùng đã chọn)
+- **Đề luyện tập công khai xếp theo lần làm đầu tiên** (`LeaderboardMode = "first"`): đề luyện tập cho làm 20 lần và hiện đáp án ngay sau mỗi lần nộp, nếu tính lượt tốt nhất thì học sinh xem đáp án rồi làm lại thật nhanh là luôn đứng đầu. Bài giao của giáo viên vẫn xếp theo lượt điểm cao nhất (`"best"`). Thẻ bảng xếp hạng ghi rõ "xếp hạng theo lần làm đầu tiên".
+- **Bài giao có từ trước khi thêm cột bị tắt bảng xếp hạng** (migration đặt `false` cho các dòng cũ); bài tạo mới mặc định bật.
+
 ## 6. Quyết định do Claude đưa ra (người dùng kiểm tra lại)
 - Chỉ hiện khi học sinh đã nộp; tie-break thời gian làm rồi giờ nộp; áp dụng cả kho luyện tập.
 - Học sinh đã bị xóa khỏi lớp nhưng có lượt nộp trước đó vẫn được tính trong bảng (giống bảng điểm hiện tại, dòng "extraStudents").
