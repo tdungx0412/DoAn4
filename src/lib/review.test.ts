@@ -25,6 +25,16 @@ describe("answersVisibility", () => {
     for (const s of ALL) expect(canRevealAnswers("NEVER", s, 0)).toBe(false);
     expect(answersVisibility("NEVER", "CLOSED", 0)).toEqual({ kind: "never" });
   });
+  it("đề luyện tập công khai: AFTER_SUBMIT hiện đáp án ngay dù còn lượt", () => {
+    expect(answersVisibility("AFTER_SUBMIT", "OPEN", 19, true)).toEqual({ kind: "available" });
+  });
+  it("bài giao thường còn lượt vẫn phải đợi hết lượt", () => {
+    expect(answersVisibility("AFTER_SUBMIT", "OPEN", 1, false)).toEqual({ kind: "after_last_attempt", attemptsLeft: 1 });
+  });
+  it("isPublic không mở khóa NEVER và AFTER_CLOSE", () => {
+    expect(answersVisibility("NEVER", "OPEN", 5, true)).toEqual({ kind: "never" });
+    expect(answersVisibility("AFTER_CLOSE", "OPEN", 5, true)).toEqual({ kind: "after_close" });
+  });
   it("giá trị chế độ lạ thì mặc định không hiện (an toàn)", () => {
     expect(canRevealAnswers("HACK" as never, "CLOSED", 0)).toBe(false);
   });

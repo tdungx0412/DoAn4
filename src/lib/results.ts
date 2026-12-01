@@ -26,6 +26,7 @@ const attemptSelect = {
       closeAt: true,
       showAnswers: true,
       shuffleOptions: true,
+      isPublic: true,
       exam: { select: { title: true } },
     },
   },
@@ -35,7 +36,7 @@ export type ReviewAccess = { visibility: AnswersVisibility; closeAt: Date | null
 
 type AttemptForVisibility = {
   assignmentId: string;
-  assignment: { isActive: boolean; openAt: Date | null; closeAt: Date | null; showAnswers: AnswersVisibilityMode; maxAttempts: number };
+  assignment: { isActive: boolean; openAt: Date | null; closeAt: Date | null; showAnswers: AnswersVisibilityMode; maxAttempts: number; isPublic: boolean };
 };
 type AnswersVisibilityMode = Parameters<typeof answersVisibility>[0];
 
@@ -43,7 +44,7 @@ type AnswersVisibilityMode = Parameters<typeof answersVisibility>[0];
 async function visibilityFor(studentId: string, attempt: AttemptForVisibility, now: Date): Promise<AnswersVisibility> {
   const used = await db.attempt.count({ where: { assignmentId: attempt.assignmentId, studentId } });
   const status = assignmentStatus(attempt.assignment, now);
-  return answersVisibility(attempt.assignment.showAnswers, status, Math.max(0, attempt.assignment.maxAttempts - used));
+  return answersVisibility(attempt.assignment.showAnswers, status, Math.max(0, attempt.assignment.maxAttempts - used), attempt.assignment.isPublic);
 }
 
 /** Học sinh được xem đáp án của lượt đã nộp này chưa (chưa nộp hoặc không phải của mình thì trả null). */
