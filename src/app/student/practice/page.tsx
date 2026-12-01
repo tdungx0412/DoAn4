@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { StartAttemptForm } from "@/components/start-attempt-form";
-import { card } from "@/components/ui";
+import { btnSecondary, card } from "@/components/ui";
 import { requireRole } from "@/lib/dal";
 import { formatPoints } from "@/lib/format";
 import { getPracticeCatalog } from "@/lib/practice";
@@ -80,6 +80,21 @@ export default async function PracticePage({ searchParams }: PageProps<"/student
                           <p className="text-sm text-slate-600">Đã hết lượt làm đề này.</p>
                         )}
                       </div>
+                      {e.canLearn ? (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3">
+                          <Link href={`/student/practice/${e.assignmentId}/learn`} className={btnSecondary}>
+                            {e.learn && e.learn.answered < e.questionCount ? "Luyện tiếp" : "Luyện từng câu"}
+                          </Link>
+                          {e.learn && (
+                            <span className="text-sm text-slate-600">
+                              Đã luyện {Math.min(e.learn.answered, e.questionCount)}/{e.questionCount} · đúng{" "}
+                              {Math.round((e.learn.correct / e.learn.answered) * 100)}%
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500">Làm bài một lần để mở chế độ luyện từng câu.</p>
+                      )}
                     </li>
                   ))}
                 </ul>
