@@ -1,0 +1,11 @@
+import type { PracticeSubject } from "./types";
+
+export type { PracticeQuestion, PracticeSubject, PracticeTopic } from "./types";
+
+/** Điểm mỗi câu: 40 câu x 0,25 = 10 điểm. */
+export const PRACTICE_POINTS_PER_QUESTION = 0.25;
+/** Số câu tối thiểu của một đề luyện tập. */
+export const PRACTICE_MIN_QUESTIONS = 40;
+
+/** Nội dung kho đề luyện tập, theo thứ tự hiển thị các môn. */
+export const PRACTICE_SUBJECTS: PracticeSubject[] = [];
