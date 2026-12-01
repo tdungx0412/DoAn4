@@ -15,6 +15,7 @@ const NAV: Record<"TEACHER" | "STUDENT", { href: string; label: string; exact?: 
   ],
   STUDENT: [
     { href: "/student", label: "Tổng quan", exact: true },
+    { href: "/student/practice", label: "Luyện tập" },
     { href: "/student/classes", label: "Lớp của tôi" },
     { href: "/student/results", label: "Kết quả" },
     { href: "/join", label: "Vào bài" },
