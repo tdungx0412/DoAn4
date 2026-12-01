@@ -353,6 +353,12 @@ async function main() {
   await resetLearnProgress(s1.id, A1.id);
   check("luyện lại từ đầu xóa tiến độ của chính mình", (await db.practiceAnswer.count({ where: { studentId: s1.id, assignmentId: A1.id } })) === 0);
 
+  await db.assignment.update({ where: { id: A1.id }, data: { showAnswers: "NEVER" } });
+  const hidden = await getLearnSession(s1.id, A1.id);
+  check("đề không cho hiện đáp án thì không luyện từng câu (qua answer-visibility)", hidden.kind === "denied" && hidden.reason === "answers_hidden", hidden);
+  check("đề không cho hiện đáp án thì không trả lời được", !(await answerPracticeQuestion(s1.id, A1.id, q1.id, idOf(q1, "B"))).ok);
+  await db.assignment.update({ where: { id: A1.id }, data: { showAnswers: "AFTER_SUBMIT" } });
+
   await db.assignment.update({ where: { id: A1.id }, data: { isActive: false } });
   const closed = await getLearnSession(s1.id, A1.id);
   check("đề bị tắt thì không luyện được", closed.kind === "denied" && closed.reason === "closed");

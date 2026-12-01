@@ -1,16 +1,23 @@
 // Quy tắc thuần của chế độ "Luyện từng câu" (không truy cập CSDL, để test được).
+import { canRevealAnswers, type ShowAnswersMode } from "@/lib/answer-visibility";
 import { gradeQuestion } from "@/lib/grading";
 
 /** Kết quả kiểm tra quyền luyện từng câu của một học sinh với một bài giao. */
-export type LearnAccess = "ok" | "not_practice" | "closed" | "need_attempt";
+export type LearnAccess = "ok" | "not_practice" | "closed" | "answers_hidden" | "need_attempt";
 
 /**
  * Chỉ đề luyện tập công khai (không gắn lớp) đang mở, và chỉ sau khi học sinh đã NỘP ít nhất một lần "Làm bài":
  * bảng xếp hạng đề luyện tập tính lần làm đầu, nếu cho luyện từng câu (thấy đáp án) trước thì lần đầu luôn được 10 điểm.
  */
-export function learnAccess(a: { isPublic: boolean; isActive: boolean; classId: string | null }, submittedCount: number): LearnAccess {
+export function learnAccess(
+  a: { isPublic: boolean; isActive: boolean; classId: string | null; showAnswers: ShowAnswersMode },
+  submittedCount: number,
+): LearnAccess {
   if (!a.isPublic || a.classId !== null) return "not_practice";
   if (!a.isActive) return "closed";
+  // Luyện từng câu hiện đáp án ngay, nên vẫn phải qua CỔNG DUY NHẤT answer-visibility.ts: đề nào không cho xem đáp án
+  // sau khi nộp (AFTER_CLOSE khi chưa đóng, NEVER) thì không có chế độ này.
+  if (!canRevealAnswers(a.showAnswers, "OPEN", 0, a.isPublic)) return "answers_hidden";
   if (submittedCount < 1) return "need_attempt";
   return "ok";
 }

@@ -45,8 +45,8 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 
 | Loại | Số lượng | Cách chạy | Bao gồm |
 |---|---|---|---|
-| Test đơn vị | 428 test, 31 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
-| Kiểm thử tích hợp | 128 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm, quyền xem bảng xếp hạng, luyện từng câu (không lộ đáp án câu chưa làm, chốt câu trả lời đầu, hai tab cùng lúc) |
+| Test đơn vị | 429 test, 31 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
+| Kiểm thử tích hợp | 130 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm, quyền xem bảng xếp hạng, luyện từng câu (không lộ đáp án câu chưa làm, chốt câu trả lời đầu, hai tab cùng lúc) |
 | Kiểm thử tải | 100 học sinh × đề 40 câu | `npm run test:load` | Cùng bắt đầu, cùng lưu 4.000 câu, cùng nộp lúc hết giờ; chấm lại độc lập để chắc điểm không lệch. Kết quả ở mục 3.1 |
 | Kiểm thử trình duyệt | thủ công, ghi lại trong lịch sử commit | – | Luồng đầy đủ giáo viên và học sinh, tấn công (lượt của người khác, lưu sau hạn, nộp hai lần, id giả, open redirect), rà soát tự động giao diện 375px |
 

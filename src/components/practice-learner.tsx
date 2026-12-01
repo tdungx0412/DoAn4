@@ -49,13 +49,21 @@ export function PracticeLearner({ session }: { session: Session }) {
 
   function reset() {
     if (!window.confirm("Xóa toàn bộ tiến độ luyện của đề này và làm lại từ câu 1?")) return;
+    setError(null);
     startTransition(async () => {
-      const r = await resetLearnProgressAction(session.assignmentId);
-      if (r.ok) {
+      try {
+        const r = await resetLearnProgressAction(session.assignmentId);
+        if (!r.ok) {
+          setError("Chưa xóa được tiến độ, hãy thử lại.");
+          return;
+        }
         setResults({});
         setSummary({ ...summary, answered: 0, correct: 0, correctRate: null, done: false });
         setIndex(0);
         router.refresh();
+      } catch {
+        // Mất mạng: báo ngay tại chỗ, giữ nguyên tiến độ trên màn hình (không ném lỗi ra cả trang).
+        setError("Không xóa được tiến độ. Kiểm tra kết nối mạng rồi thử lại.");
       }
     });
   }
