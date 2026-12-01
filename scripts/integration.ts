@@ -16,6 +16,7 @@ import { finalizeAttempt, getAttemptResult, loadAttemptView, recordTabLeave, sav
 import { getAssignmentResults, getClassResults } from "../src/lib/gradebook";
 import { gradeAttempt } from "../src/lib/grading";
 import { getAttemptReview, getReviewAccess } from "../src/lib/results";
+import { getLeaderboardForStudent, getLeaderboardForTeacher } from "../src/lib/leaderboard-queries";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Từ chối chạy: kiểm thử tích hợp không được chạy khi NODE_ENV=production.");
@@ -275,6 +276,23 @@ async function main() {
   const cr = await getClassResults(t1.id, cls.id);
   check("bảng điểm lớp: chỉ thành viên đã duyệt, bài chưa làm là null", !!cr && cr.book.rows.length === 2 && cr.book.rows.some((r) => r.cells.includes(null)));
   check("giáo viên khác không xem được bảng điểm lớp", (await getClassResults(t2.id, cls.id)) === null);
+
+  console.log("== 11. Bảng xếp hạng (chỉ người đã nộp mới thấy, giáo viên tắt được)");
+  const s6Start = await startAttempt(s6.id, A1.id); // s6 chỉ có lượt đang làm, chưa nộp
+  check("s6 bắt đầu được bài A1", s6Start.ok);
+  check("học sinh chỉ có lượt đang làm KHÔNG thấy bảng xếp hạng", (await getLeaderboardForStudent(s6.id, A1.id)) === null);
+  check("học sinh chưa làm bài KHÔNG thấy bảng xếp hạng", (await getLeaderboardForStudent(s5.id, A1.id)) === null);
+  const lb = await getLeaderboardForStudent(s1.id, A1.id);
+  check("học sinh đã nộp thấy bảng, có hạng của mình", !!lb && lb.me?.studentId === s1.id && lb.total >= 2, lb);
+  check("bảng xếp hạng không chứa email", !!lb && !JSON.stringify(lb).includes(DOMAIN));
+  check("người đang làm dở không có trong bảng", !!lb && !lb.top.some((e) => e.studentId === s6.id));
+  await db.assignment.update({ where: { id: A1.id }, data: { showLeaderboard: false } });
+  check("giáo viên tắt thì học sinh đã nộp cũng không thấy", (await getLeaderboardForStudent(s1.id, A1.id)) === null);
+  const tlb = await getLeaderboardForTeacher(t1.id, A1.id);
+  check("giáo viên chủ bài vẫn xem được, biết là đang ẩn", !!tlb && tlb.visible === false && tlb.board.total >= 2);
+  check("giáo viên khác không xem được bảng xếp hạng", (await getLeaderboardForTeacher(t2.id, A1.id)) === null);
+  await db.assignment.update({ where: { id: A1.id }, data: { showLeaderboard: true } });
+  check("bật lại thì học sinh thấy lại", (await getLeaderboardForStudent(s1.id, A1.id)) !== null);
 
   console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
   if (fail > 0) process.exitCode = 1;
