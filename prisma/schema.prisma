@@ -57,6 +57,7 @@ model User {
   classes      Class[]
   memberships  ClassMember[]
   attempts     Attempt[]
+  practiceAnswers PracticeAnswer[]
 }
 
 model Subject {
@@ -86,6 +87,7 @@ model Question {
   options Option[]
   examQuestions ExamQuestion[]
   answers Answer[]
+  practiceAnswers PracticeAnswer[]
 
   @@index([authorId, subjectId])
   // Ngân hàng câu hỏi: lọc câu chưa xóa của giáo viên, mới nhất trước (đọc thẳng theo thứ tự, không phải sắp xếp lại).
@@ -184,6 +186,7 @@ model Assignment {
   exam     Exam      @relation(fields: [examId], references: [id])
   class    Class?    @relation(fields: [classId], references: [id])
   attempts Attempt[]
+  practiceAnswers PracticeAnswer[]
 
   @@index([isPublic, isActive])
 }
@@ -224,4 +227,24 @@ model Answer {
   question Question @relation(fields: [questionId], references: [id])
 
   @@unique([attemptId, questionId])
+}
+
+// Luyện từng câu (đề luyện tập công khai): mỗi câu một dòng, trả lời một lần là chốt.
+// Tách hẳn khỏi Attempt/Answer nên không ảnh hưởng lượt làm, bảng điểm, bảng xếp hạng.
+model PracticeAnswer {
+  id           String   @id @default(cuid())
+  studentId    String
+  assignmentId String
+  questionId   String
+  selected     Json?
+  textAnswer   String?
+  isCorrect    Boolean
+  answeredAt   DateTime @default(now())
+
+  student    User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  question   Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, assignmentId, questionId])
+  @@index([assignmentId, studentId])
 }
