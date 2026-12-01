@@ -18,6 +18,8 @@ const SUBJECTS = [
 ];
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+// Phương án giữ phân biệt hoa thường: trong toán $F(b)$ và $f(b)$ là khác nhau.
+const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
 describe("kho đề luyện tập: danh sách môn", () => {
   it("tên môn hợp lệ và không trùng", () => {
@@ -50,7 +52,7 @@ describe.each(PRACTICE_SUBJECTS.map((s) => [s.subject, s] as const))("môn %s", 
       for (const q of topic.questions) {
         expect(q.options, q.content).toHaveLength(4);
         for (const o of q.options) expect(o.trim(), q.content).not.toBe("");
-        expect(new Set(q.options.map(norm)).size, `phương án trùng: ${q.content}`).toBe(4);
+        expect(new Set(q.options.map(squash)).size, `phương án trùng: ${q.content}`).toBe(4);
         expect([0, 1, 2, 3]).toContain(q.correct);
         expect(q.explanation.trim(), q.content).not.toBe("");
       }

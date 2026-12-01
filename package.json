@@ -15,6 +15,8 @@
     "db:seed": "prisma db seed",
     "db:demo": "tsx --conditions=react-server prisma/demo.ts",
     "db:demo:clear": "tsx --conditions=react-server prisma/demo.ts --clear",
+    "db:practice": "tsx --conditions=react-server prisma/practice.ts",
+    "db:practice:clear": "tsx --conditions=react-server prisma/practice.ts --clear",
     "test:integration": "tsx --conditions=react-server scripts/integration.ts",
     "test:load": "tsx --conditions=react-server scripts/load-test.ts"
   },
