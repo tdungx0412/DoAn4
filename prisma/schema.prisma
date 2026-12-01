@@ -177,6 +177,8 @@ model Assignment {
   isActive         Boolean     @default(true)
   // Đề luyện tập công khai: luôn classId = null, ai đăng nhập học sinh cũng làm được.
   isPublic         Boolean     @default(false)
+  // Học sinh đã nộp bài thấy bảng xếp hạng (top 10 + hạng của mình). Giáo viên bật/tắt được.
+  showLeaderboard  Boolean     @default(true)
   createdAt        DateTime    @default(now())
 
   exam     Exam      @relation(fields: [examId], references: [id])
