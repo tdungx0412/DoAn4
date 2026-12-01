@@ -17,6 +17,10 @@ export type PracticeExamCard = PracticeExamRow & {
   bestScore: number | null;
   inProgress: boolean;
   attemptsLeft: number;
+  /** Đã nộp ít nhất một lần: mở chế độ "Luyện từng câu". */
+  canLearn: boolean;
+  /** Tiến độ luyện từng câu; null khi chưa luyện câu nào. */
+  learn: { answered: number; correct: number } | null;
 };
 export type PracticeTopicGroup = { topic: string; exams: PracticeExamCard[] };
 
@@ -34,6 +38,7 @@ export function buildPracticeCatalog(
   attempts: readonly StudentAttemptRow[],
   subjectId: string,
   now: Date,
+  learnCounts: ReadonlyMap<string, { answered: number; correct: number }> = new Map(),
 ): PracticeTopicGroup[] {
   const groups = new Map<string, PracticeExamCard[]>();
   for (const e of exams) {
@@ -51,6 +56,8 @@ export function buildPracticeCatalog(
       // Chỉ coi là đang làm khi còn hạn (cùng quy tắc isExpired với startAttempt), nếu không nút "Làm tiếp" sẽ sai.
       inProgress: mine.some((a) => a.status === "IN_PROGRESS" && !isExpired(a.deadlineAt, now)),
       attemptsLeft: Math.max(0, e.maxAttempts - mine.length),
+      canLearn: mine.some((a) => a.status === "SUBMITTED"),
+      learn: learnCounts.get(e.assignmentId) ?? null,
     };
     const key = e.topic?.trim() || OTHER_TOPIC;
     const list = groups.get(key);

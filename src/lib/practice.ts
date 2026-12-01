@@ -73,7 +73,20 @@ export async function getPracticeCatalog(
     where: { studentId, assignmentId: { in: ids } },
     select: { assignmentId: true, status: true, score: true, deadlineAt: true },
   });
-  return { subjects, selectedSubjectId, topics: buildPracticeCatalog(exams, attempts, selectedSubjectId, now) };
+  // Tiến độ luyện từng câu của học sinh (đếm số câu đã trả lời và số câu đúng theo từng đề).
+  const learnRows = await db.practiceAnswer.groupBy({
+    by: ["assignmentId", "isCorrect"],
+    where: { studentId, assignmentId: { in: ids } },
+    _count: { _all: true },
+  });
+  const learnCounts = new Map<string, { answered: number; correct: number }>();
+  for (const r of learnRows) {
+    const cur = learnCounts.get(r.assignmentId) ?? { answered: 0, correct: 0 };
+    cur.answered += r._count._all;
+    if (r.isCorrect) cur.correct += r._count._all;
+    learnCounts.set(r.assignmentId, cur);
+  }
+  return { subjects, selectedSubjectId, topics: buildPracticeCatalog(exams, attempts, selectedSubjectId, now, learnCounts) };
 }
 
 /** Số đề luyện tập đang mở (cho ô trên trang chủ học sinh). */

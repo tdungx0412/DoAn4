@@ -27,6 +27,23 @@ const EARLIER = new Date(NOW.getTime() - 60 * 60_000); // đã quá hạn từ l
 const sub = (score: number): StudentAttemptRow => ({ assignmentId: "a1", status: "SUBMITTED", score, deadlineAt: EARLIER });
 
 describe("buildPracticeCatalog", () => {
+  it("chưa nộp lần nào thì canLearn false (lượt đang làm không tính)", () => {
+    const inProgress: StudentAttemptRow = { assignmentId: "a1", status: "IN_PROGRESS", score: null, deadlineAt: LATER };
+    expect(buildPracticeCatalog([exam()], [], "toan", NOW)[0].exams[0].canLearn).toBe(false);
+    expect(buildPracticeCatalog([exam()], [inProgress], "toan", NOW)[0].exams[0].canLearn).toBe(false);
+  });
+
+  it("đã nộp thì canLearn true", () => {
+    expect(buildPracticeCatalog([exam()], [sub(5)], "toan", NOW)[0].exams[0].canLearn).toBe(true);
+  });
+
+  it("learnCounts gắn đúng đề, đề không có thì learn null", () => {
+    const counts = new Map([["a2", { answered: 12, correct: 9 }]]);
+    const [group] = buildPracticeCatalog([exam({ assignmentId: "a1" }), exam({ assignmentId: "a2" })], [], "toan", NOW, counts);
+    expect(group.exams.find((e) => e.assignmentId === "a1")?.learn).toBeNull();
+    expect(group.exams.find((e) => e.assignmentId === "a2")?.learn).toEqual({ answered: 12, correct: 9 });
+  });
+
   it("bestScore lấy điểm cao nhất của lượt đã nộp, bỏ lượt đang làm", () => {
     const attempts: StudentAttemptRow[] = [
       sub(6.5),
