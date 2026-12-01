@@ -1,4 +1,5 @@
 // Hàm thuần dựng kho đề luyện tập cho học sinh (không truy cập CSDL, để test được).
+import { isExpired } from "@/lib/attempt-rules";
 
 export type PracticeExamRow = {
   assignmentId: string;
@@ -9,7 +10,7 @@ export type PracticeExamRow = {
   durationMin: number;
   maxAttempts: number;
 };
-export type StudentAttemptRow = { assignmentId: string; status: "IN_PROGRESS" | "SUBMITTED"; score: number | null };
+export type StudentAttemptRow = { assignmentId: string; status: "IN_PROGRESS" | "SUBMITTED"; score: number | null; deadlineAt: Date };
 export type PracticeExamCard = PracticeExamRow & {
   attemptsUsed: number;
   /** Điểm cao nhất trong các lượt đã nộp (điểm đại diện, như bảng điểm), chưa nộp lượt nào thì null. */
@@ -32,6 +33,7 @@ export function buildPracticeCatalog(
   exams: readonly PracticeExamRow[],
   attempts: readonly StudentAttemptRow[],
   subjectId: string,
+  now: Date,
 ): PracticeTopicGroup[] {
   const groups = new Map<string, PracticeExamCard[]>();
   for (const e of exams) {
@@ -45,7 +47,9 @@ export function buildPracticeCatalog(
       ...e,
       attemptsUsed: mine.length,
       bestScore,
-      inProgress: mine.some((a) => a.status === "IN_PROGRESS"),
+      // Không có tác vụ nền: lượt bỏ dở quá hạn vẫn là IN_PROGRESS tới khi được chốt "lười".
+      // Chỉ coi là đang làm khi còn hạn (cùng quy tắc isExpired với startAttempt), nếu không nút "Làm tiếp" sẽ sai.
+      inProgress: mine.some((a) => a.status === "IN_PROGRESS" && !isExpired(a.deadlineAt, now)),
       attemptsLeft: Math.max(0, e.maxAttempts - mine.length),
     };
     const key = e.topic?.trim() || OTHER_TOPIC;

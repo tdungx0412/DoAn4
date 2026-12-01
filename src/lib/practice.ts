@@ -21,7 +21,11 @@ const PUBLIC_WHERE = { isPublic: true, isActive: true, classId: null } as const;
  * Kho đề luyện tập cho học sinh. Chỉ chọn các trường hiển thị: KHÔNG đọc phương án hay đáp án đúng.
  * Lượt làm chỉ lấy của chính học sinh này.
  */
-export async function getPracticeCatalog(studentId: string, requestedSubjectId?: string): Promise<PracticeCatalog> {
+export async function getPracticeCatalog(
+  studentId: string,
+  requestedSubjectId?: string,
+  now: Date = new Date(),
+): Promise<PracticeCatalog> {
   const rows = await db.assignment.findMany({
     where: PUBLIC_WHERE,
     orderBy: { createdAt: "asc" },
@@ -67,9 +71,9 @@ export async function getPracticeCatalog(studentId: string, requestedSubjectId?:
   const ids = exams.filter((e) => e.subjectId === selectedSubjectId).map((e) => e.assignmentId);
   const attempts = await db.attempt.findMany({
     where: { studentId, assignmentId: { in: ids } },
-    select: { assignmentId: true, status: true, score: true },
+    select: { assignmentId: true, status: true, score: true, deadlineAt: true },
   });
-  return { subjects, selectedSubjectId, topics: buildPracticeCatalog(exams, attempts, selectedSubjectId) };
+  return { subjects, selectedSubjectId, topics: buildPracticeCatalog(exams, attempts, selectedSubjectId, now) };
 }
 
 /** Số đề luyện tập đang mở (cho ô trên trang chủ học sinh). */
