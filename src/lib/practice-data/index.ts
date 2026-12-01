@@ -1,3 +1,4 @@
+import { HOA_HOC } from "./hoa-hoc";
 import { TOAN } from "./toan";
 import { VAT_LI } from "./vat-li";
 import type { PracticeSubject } from "./types";
@@ -10,4 +11,4 @@ export const PRACTICE_POINTS_PER_QUESTION = 0.25;
 export const PRACTICE_MIN_QUESTIONS = 40;
 
 /** Nội dung kho đề luyện tập, theo thứ tự hiển thị các môn. */
-export const PRACTICE_SUBJECTS: PracticeSubject[] = [TOAN, VAT_LI];
+export const PRACTICE_SUBJECTS: PracticeSubject[] = [TOAN, VAT_LI, HOA_HOC];
