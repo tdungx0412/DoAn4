@@ -26,7 +26,9 @@ describe("kho đề luyện tập: danh sách môn", () => {
     for (const n of names) expect(SUBJECTS).toContain(n);
     expect(new Set(names).size).toBe(names.length);
   });
-  it.todo("đủ 9 môn");
+  it("đủ 9 môn, đúng thứ tự trong prisma/seed.ts", () => {
+    expect(PRACTICE_SUBJECTS.map((s) => s.subject)).toEqual(SUBJECTS);
+  });
 });
 
 describe.each(PRACTICE_SUBJECTS.map((s) => [s.subject, s] as const))("môn %s", (_name, subject) => {
