@@ -17,8 +17,7 @@ const SUBJECTS = [
   "Tin học",
 ];
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-// Phương án giữ phân biệt hoa thường: trong toán $F(b)$ và $f(b)$ là khác nhau.
+// So khớp giữ phân biệt hoa thường: $F(b)$ khác $f(b)$ trong toán, Aa khác aa trong di truyền.
 const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
 describe("kho đề luyện tập: danh sách môn", () => {
@@ -42,7 +41,7 @@ describe.each(PRACTICE_SUBJECTS.map((s) => [s.subject, s] as const))("môn %s", 
       expect(topic.questions.length).toBeGreaterThanOrEqual(PRACTICE_MIN_QUESTIONS);
       const seen = new Set<string>();
       for (const q of topic.questions) {
-        const key = norm(q.content);
+        const key = squash(q.content);
         expect(seen.has(key), `trùng câu: ${q.content}`).toBe(false);
         seen.add(key);
       }
