@@ -9,6 +9,8 @@ import { formatVn } from "@/lib/datetime";
 import { formatPoints } from "@/lib/format";
 import { getAttemptResult } from "@/lib/attempts";
 import { getReviewAccess } from "@/lib/results";
+import { LeaderboardCard } from "@/components/leaderboard-card";
+import { getLeaderboardForStudent } from "@/lib/leaderboard-queries";
 
 export const metadata = { title: "Kết quả | Luyện thi THPT" };
 
@@ -28,6 +30,8 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
   // Chỉ mời làm lại khi còn lượt VÀ bài đang mở (bài đã đóng hoặc tạm đóng thì máy chủ cũng sẽ từ chối).
   const canRetry = result.attemptsUsed < result.maxAttempts && result.assignmentOpen;
   const access = await getReviewAccess(user.id, id);
+  // Null khi giáo viên tắt bảng xếp hạng (học sinh đã nộp nên điều kiện còn lại luôn thỏa).
+  const leaderboard = await getLeaderboardForStudent(user.id, result.assignmentId);
 
   return (
     <>
@@ -65,6 +69,8 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
             </div>
           </dl>
         </section>
+
+        {leaderboard && <LeaderboardCard board={leaderboard} title="Bảng xếp hạng" />}
 
         {access?.visibility.kind === "available" && (
           <section aria-label="Xem lại" className={`${card} flex flex-wrap items-center justify-between gap-3`}>
