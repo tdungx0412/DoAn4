@@ -122,7 +122,7 @@ export const TIENG_ANH: PracticeSubject = {
           "Cụm từ cố định: make a decision."),
         q("NB", "Air pollution is harmful to the ___ and to human health.", ["environment", "equipment", "entertainment", "employment"], 0,
           "environment: môi trường."),
-        q("NB", "It's too dark in here. Please ___ the light.", ["turn off", "turn down", "turn on", "turn up"], 2,
+        q("NB", "It's too dark in here. Please ___ the light.", ["turn off", "turn down", "turn on", "turn over"], 2,
           "turn on: bật (đèn)."),
         q("NB", "He is very interested ___ classical music.", ["on", "at", "with", "in"], 3,
           "Cấu trúc: be interested in."),

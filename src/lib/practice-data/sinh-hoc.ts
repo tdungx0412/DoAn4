@@ -59,7 +59,7 @@ export const SINH_HOC: PracticeSubject = {
           "Cặp A-T có 2 liên kết hydrogen, cặp G-C có 3 liên kết: tăng 1."),
         q("TH", "Trong operon lac, khi môi trường có lactose thì", ["protein ức chế gắn chặt vào vùng vận hành", "gene điều hòa ngừng hoạt động hoàn toàn", "lactose gắn vào vùng khởi động", "lactose làm protein ức chế biến đổi cấu hình, không gắn được vào vùng vận hành nên các gene cấu trúc được phiên mã"], 3,
           "Lactose là chất cảm ứng: bất hoạt protein ức chế, RNA polymerase phiên mã được các gene cấu trúc."),
-        q("TH", "Đột biến mất một cặp nucleotide ở đầu gene thường gây hậu quả nghiêm trọng hơn đột biến thay thế một cặp vì", ["làm dịch khung đọc mã di truyền từ vị trí đột biến", "làm mất hẳn gene", "chỉ thay đổi một amino acid", "không ảnh hưởng tới protein"], 0,
+        q("TH", "Đột biến mất một cặp nucleotide ở gần đầu vùng mã hóa của gene thường gây hậu quả nghiêm trọng hơn đột biến thay thế một cặp vì", ["làm dịch khung đọc mã di truyền từ vị trí đột biến", "làm mất hẳn gene", "chỉ thay đổi một amino acid", "không ảnh hưởng tới protein"], 0,
           "Mất một cặp làm thay đổi toàn bộ các codon phía sau, nên nhiều amino acid bị thay đổi."),
         q("TH", "Một mRNA trưởng thành có 1500 nucleotide, codon cuối cùng là codon kết thúc và dịch mã từ codon đầu tiên. Chuỗi polypeptide hoàn chỉnh (đã cắt bỏ amino acid mở đầu) có số amino acid là", ["500", "499", "498", "497"], 2,
           "Có 500 codon, trừ 1 codon kết thúc còn 499 amino acid; cắt bỏ amino acid mở đầu còn 498."),
