@@ -7,6 +7,8 @@ import { requireRole } from "@/lib/dal";
 import { formatVn } from "@/lib/datetime";
 import { formatPoints } from "@/lib/format";
 import { getAssignmentResults } from "@/lib/gradebook";
+import { LeaderboardCard } from "@/components/leaderboard-card";
+import { getLeaderboardForTeacher } from "@/lib/leaderboard-queries";
 import { TYPE_LABEL } from "@/lib/question-schemas";
 
 export const metadata = { title: "Kết quả bài giao | Luyện thi THPT" };
@@ -31,6 +33,7 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
 
   // Chỉ trả về nếu đề của bài giao thuộc giáo viên này.
   const data = await getAssignmentResults(user.id, id, sort);
+  const leaderboard = await getLeaderboardForTeacher(user.id, id);
   if (!data) notFound();
 
   const { assignment: a, rows, counts, summary, histogram, questions } = data;
@@ -102,6 +105,14 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
               ))}
             </ul>
           </section>
+        )}
+
+        {leaderboard && (
+          <LeaderboardCard
+            board={leaderboard.board}
+            title="Bảng xếp hạng"
+            note={leaderboard.visible ? "Học sinh đã nộp bài thấy top 10 và hạng của mình." : "Đang ẩn với học sinh."}
+          />
         )}
 
         <nav aria-label="Chế độ xem" className="flex flex-wrap gap-2">
