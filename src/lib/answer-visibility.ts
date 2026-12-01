@@ -17,13 +17,22 @@ export type AnswersVisibility =
  *  - AFTER_CLOSE: chỉ khi bài đã ĐÓNG HẲN (quá giờ đóng). Tạm đóng (PAUSED) KHÔNG tính: lúc tạm đóng các bạn
  *    đang làm dở vẫn làm tiếp được, và giáo viên có thể mở lại bài.
  *  - NEVER: không bao giờ.
+ * Đề luyện tập công khai (`isPublic`): với AFTER_SUBMIT hiện đáp án ngay sau mỗi lần nộp, vì luyện tập không
+ * tính điểm thật và học sinh cần xem lời giải để học. Không mở khóa AFTER_CLOSE hay NEVER.
  * Đây là cổng DUY NHẤT quyết định việc đáp án đúng có được gửi xuống trình duyệt ở trang xem lại.
  *
  * @param attemptsLeft số lượt học sinh này còn được làm (maxAttempts - số lượt đã có, không âm).
+ * @param isPublic bài giao thuộc kho đề luyện tập công khai.
  */
-export function answersVisibility(mode: ShowAnswersMode, status: AssignmentStatus, attemptsLeft: number): AnswersVisibility {
+export function answersVisibility(
+  mode: ShowAnswersMode,
+  status: AssignmentStatus,
+  attemptsLeft: number,
+  isPublic = false,
+): AnswersVisibility {
   switch (mode) {
     case "AFTER_SUBMIT":
+      if (isPublic) return { kind: "available" };
       // Bài đã đóng hẳn thì không ai làm thêm được nữa, hiện luôn.
       if (status === "CLOSED" || attemptsLeft <= 0) return { kind: "available" };
       return { kind: "after_last_attempt", attemptsLeft };
@@ -37,6 +46,6 @@ export function answersVisibility(mode: ShowAnswersMode, status: AssignmentStatu
   }
 }
 
-export function canRevealAnswers(mode: ShowAnswersMode, status: AssignmentStatus, attemptsLeft: number): boolean {
-  return answersVisibility(mode, status, attemptsLeft).kind === "available";
+export function canRevealAnswers(mode: ShowAnswersMode, status: AssignmentStatus, attemptsLeft: number, isPublic = false): boolean {
+  return answersVisibility(mode, status, attemptsLeft, isPublic).kind === "available";
 }
