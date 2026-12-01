@@ -1,0 +1,60 @@
+// Bảng xếp hạng của một bài giao (hàm thuần, không truy cập CSDL, để test được).
+import { compareVietnameseNames } from "@/lib/stats";
+
+export type LeaderboardAttempt = {
+  studentId: string;
+  name: string;
+  /** Chỉ dùng để xếp tên ổn định khi hòa mọi tiêu chí; không bao giờ đưa ra kết quả. */
+  email: string;
+  score: number | null;
+  status: "IN_PROGRESS" | "SUBMITTED";
+  startedAt: Date;
+  submittedAt: Date | null;
+};
+
+export type LeaderboardEntry = { rank: number; studentId: string; name: string; score: number; durationSec: number; isMe: boolean };
+export type Leaderboard = { top: LeaderboardEntry[]; me: LeaderboardEntry | null; total: number };
+
+/** Học sinh thấy tối đa 10 người đầu (không phơi điểm của các bạn điểm thấp). */
+export const LEADERBOARD_SIZE = 10;
+
+type Best = { studentId: string; name: string; email: string; score: number; durationMs: number; submittedMs: number };
+
+/** Lượt a "tốt hơn" lượt b: điểm cao hơn → làm nhanh hơn → nộp sớm hơn. Số âm nghĩa là a đứng trước. */
+function compareBest(a: Best, b: Best): number {
+  return b.score - a.score || a.durationMs - b.durationMs || a.submittedMs - b.submittedMs;
+}
+
+/**
+ * Xếp hạng học sinh theo lượt đại diện: điểm cao nhất; hòa thì lượt làm nhanh nhất, rồi nộp sớm nhất.
+ * Chỉ tính lượt đã nộp và có điểm. Thứ tự: điểm giảm dần → thời gian làm → giờ nộp → tên (kiểu Việt Nam).
+ */
+export function buildLeaderboard(attempts: readonly LeaderboardAttempt[], meId: string | null, size: number = LEADERBOARD_SIZE): Leaderboard {
+  const best = new Map<string, Best>();
+  for (const a of attempts) {
+    if (a.status !== "SUBMITTED" || a.score === null || a.submittedAt === null) continue;
+    const cand: Best = {
+      studentId: a.studentId,
+      name: a.name,
+      email: a.email,
+      score: a.score,
+      durationMs: Math.max(0, a.submittedAt.getTime() - a.startedAt.getTime()),
+      submittedMs: a.submittedAt.getTime(),
+    };
+    const cur = best.get(a.studentId);
+    if (!cur || compareBest(cand, cur) < 0) best.set(a.studentId, cand);
+  }
+
+  const ranked = [...best.values()]
+    .sort((a, b) => compareBest(a, b) || compareVietnameseNames(a, b))
+    .map<LeaderboardEntry>((b, i) => ({
+      rank: i + 1,
+      studentId: b.studentId,
+      name: b.name,
+      score: b.score,
+      durationSec: Math.round(b.durationMs / 1000),
+      isMe: b.studentId === meId,
+    }));
+
+  return { top: ranked.slice(0, size), me: ranked.find((e) => e.isMe) ?? null, total: ranked.length };
+}
