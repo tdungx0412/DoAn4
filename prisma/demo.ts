@@ -14,6 +14,7 @@ import "dotenv/config";
 import { hashSync } from "bcryptjs";
 import { db } from "../src/lib/db";
 import { saveAnswer, startAttempt, submitAttempt } from "../src/lib/attempts";
+import { answerPracticeQuestion } from "../src/lib/learn";
 import { PRACTICE_OWNER_EMAIL, seedPractice } from "./practice-seed";
 
 if (process.env.NODE_ENV === "production") {
@@ -194,8 +195,21 @@ async function main() {
 
   // Bảng xếp hạng: hs01..hs06 làm sẵn một đề luyện tập để bảng có nội dung khi demo.
   const LB_TOPIC = "Ứng dụng đạo hàm và khảo sát hàm số";
-  const lbAssignment = await db.assignment.findFirstOrThrow({ where: { isPublic: true, exam: { topic: LB_TOPIC } }, select: { id: true, examId: true } });
+  const lbAssignment = await db.assignment.findFirstOrThrow({ where: { isPublic: true, exam: { topic: LB_TOPIC, owner: { email: PRACTICE_OWNER_EMAIL } } }, select: { id: true, examId: true } });
   for (let i = 0; i < 6; i++) await takeExam(i, lbAssignment.id, lbAssignment.examId);
+
+  // Luyện từng câu: hs01 (đã nộp đề trên) luyện sẵn 10 câu đầu, đúng 8 câu, để thẻ đề có tiến độ khi demo.
+  const learnQs = await db.examQuestion.findMany({
+    where: { examId: lbAssignment.examId },
+    orderBy: { position: "asc" },
+    take: 10,
+    select: { question: { select: { id: true, options: { select: { id: true, isCorrect: true } } } } },
+  });
+  for (const [k, { question }] of learnQs.entries()) {
+    const pick = question.options.find((o) => (k < 8 ? o.isCorrect : !o.isCorrect))!;
+    const r = await answerPracticeQuestion(students[0].id, lbAssignment.id, question.id, pick.id);
+    if (!r.ok) throw new Error(`Luyện từng câu demo: ${r.message}`);
+  }
   // Đề thử THUK33 tắt bảng xếp hạng để demo nút bật/tắt của giáo viên.
   await db.assignment.update({ where: { id: a2.id }, data: { showLeaderboard: false } });
 
@@ -208,6 +222,7 @@ async function main() {
   console.log("Mã lớp    : MATH22 (duyệt tay)");
   console.log("Mã bài    : BAKT22 (kiểm tra 15 phút, hiện đáp án ngay) | THUK33 (đề thử 90 phút, hiện đáp án sau khi đóng)");
   console.log("            ETAP44 (mở cho mọi người, không hiện đáp án) | KTCU55 (đã đóng)");
+  console.log(`Luyện câu : hs01 đã luyện 10/40 câu (đúng 8) của đề trên, vào Luyện tập → "Luyện tiếp"`);
   console.log(`Xếp hạng  : hs01..hs06 đã làm đề luyện tập Toán "${LB_TOPIC}" (vào kết quả để thấy bảng); THUK33 đang ẩn bảng xếp hạng`);
   console.log(`Kho đề    : ${practice.exams} đề luyện tập, ${practice.questions} câu (chủ sở hữu ${PRACTICE_OWNER_EMAIL}), học sinh vào mục "Luyện tập"`);
 }
