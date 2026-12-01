@@ -293,6 +293,15 @@ async function main() {
   check("giáo viên khác không xem được bảng xếp hạng", (await getLeaderboardForTeacher(t2.id, A1.id)) === null);
   await db.assignment.update({ where: { id: A1.id }, data: { showLeaderboard: true } });
   check("bật lại thì học sinh thấy lại", (await getLeaderboardForStudent(s1.id, A1.id)) !== null);
+  // Đề luyện tập công khai: chỉ tính lần làm ĐẦU (xem đáp án rồi làm lại không được leo hạng). s1 đã làm A1 hai lần.
+  const s1Tries = await db.attempt.findMany({ where: { assignmentId: A1.id, studentId: s1.id, status: "SUBMITTED" }, orderBy: { attemptNo: "asc" }, select: { score: true } });
+  check("s1 có 2 lượt A1 với điểm khác nhau (điều kiện để kiểm tra)", s1Tries.length === 2 && s1Tries[0].score !== s1Tries[1].score, s1Tries);
+  await db.assignment.update({ where: { id: A1.id }, data: { isPublic: true } });
+  const pub = await getLeaderboardForStudent(s1.id, A1.id);
+  check("đề công khai xếp theo lần làm đầu", pub?.mode === "first" && pub.me?.score === s1Tries[0].score, { me: pub?.me, first: s1Tries[0] });
+  await db.assignment.update({ where: { id: A1.id }, data: { isPublic: false } });
+  const priv = await getLeaderboardForStudent(s1.id, A1.id);
+  check("bài giao thường xếp theo lượt điểm cao nhất", priv?.mode === "best" && priv.me?.score === Math.max(...s1Tries.map((t) => t.score ?? 0)));
 
   console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
   if (fail > 0) process.exitCode = 1;

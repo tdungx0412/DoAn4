@@ -5,8 +5,9 @@ const T0 = new Date("2026-12-01T01:00:00Z").getTime();
 const MIN = 60_000;
 
 /** Lượt đã nộp: bắt đầu ở phút `start`, làm `minutes` phút. */
-function sub(studentId: string, score: number | null, minutes: number, start = 0, name = `HS ${studentId}`): LeaderboardAttempt {
+function sub(studentId: string, score: number | null, minutes: number, start = 0, name = `HS ${studentId}`, attemptNo = 1): LeaderboardAttempt {
   return {
+    attemptNo,
     studentId,
     name,
     email: `${studentId}@t.local`,
@@ -18,6 +19,27 @@ function sub(studentId: string, score: number | null, minutes: number, start = 0
 }
 
 describe("buildLeaderboard", () => {
+  it("chế độ first: chỉ tính lần làm đầu tiên, bỏ qua lần làm lại điểm cao hơn (đề luyện tập)", () => {
+    const b = buildLeaderboard(
+      [sub("a", 5, 30, 0, "HS a", 1), sub("a", 10, 1, 60, "HS a", 2), sub("b", 7, 20, 0, "HS b", 1)],
+      "a",
+      undefined,
+      "first",
+    );
+    expect(b.top.map((e) => [e.studentId, e.score])).toEqual([
+      ["b", 7],
+      ["a", 5],
+    ]);
+    expect(b.me?.rank).toBe(2);
+  });
+
+  it("chế độ first: lần đầu chưa nộp thì chưa có trong bảng (dù lần sau đã nộp)", () => {
+    const first: LeaderboardAttempt = { ...sub("a", null, 0, 0, "HS a", 1), status: "IN_PROGRESS", submittedAt: null };
+    const b = buildLeaderboard([first, sub("a", 9, 10, 60, "HS a", 2), sub("b", 4, 10)], "a", undefined, "first");
+    expect(b.top.map((e) => e.studentId)).toEqual(["b"]);
+    expect(b.me).toBeNull();
+  });
+
   it("lấy lượt điểm cao nhất làm đại diện", () => {
     const b = buildLeaderboard([sub("a", 6, 10), sub("a", 8, 30)], null);
     expect(b.top).toHaveLength(1);
@@ -86,7 +108,7 @@ describe("buildLeaderboard", () => {
   });
 
   it("bài chưa ai nộp", () => {
-    expect(buildLeaderboard([], "a")).toEqual({ top: [], me: null, total: 0 });
+    expect(buildLeaderboard([], "a")).toEqual({ top: [], me: null, total: 0, mode: "best" });
   });
 
   it("không trả email", () => {

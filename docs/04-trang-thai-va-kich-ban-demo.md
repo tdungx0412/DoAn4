@@ -45,8 +45,8 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 
 | Loại | Số lượng | Cách chạy | Bao gồm |
 |---|---|---|---|
-| Test đơn vị | 408 test, 30 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
-| Kiểm thử tích hợp | 98 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm, quyền xem bảng xếp hạng |
+| Test đơn vị | 411 test, 30 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
+| Kiểm thử tích hợp | 101 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm, quyền xem bảng xếp hạng |
 | Kiểm thử tải | 100 học sinh × đề 40 câu | `npm run test:load` | Cùng bắt đầu, cùng lưu 4.000 câu, cùng nộp lúc hết giờ; chấm lại độc lập để chắc điểm không lệch. Kết quả ở mục 3.1 |
 | Kiểm thử trình duyệt | thủ công, ghi lại trong lịch sử commit | – | Luồng đầy đủ giáo viên và học sinh, tấn công (lượt của người khác, lưu sau hạn, nộp hai lần, id giả, open redirect), rà soát tự động giao diện 375px |
 
@@ -104,7 +104,7 @@ Chuẩn bị: `npm run db:demo`, `npm run dev`. Mở hai cửa sổ trình duy�
 ## 5. Câu hỏi hội đồng hay hỏi
 
 **Bảng xếp hạng có làm lộ điểm của học sinh không?**
-Hạn chế tối đa: chỉ học sinh **đã nộp** bài đó mới thấy, chỉ thấy **top 10** và hạng của chính mình (bạn điểm thấp không bị nêu tên), chỉ có tên và điểm (không email). Giáo viên tắt được từng bài; khi tắt, máy chủ không đọc điểm người khác. Có kiểm tra tích hợp cho từng điều kiện (`scripts/integration.ts` mục 11).
+Hạn chế tối đa: chỉ học sinh **đã nộp** bài đó mới thấy, chỉ thấy **top 10** và hạng của chính mình (bạn điểm thấp không bị nêu tên), chỉ có tên và điểm (không email). Giáo viên tắt được từng bài; khi tắt, máy chủ không đọc điểm người khác. Bài giao có từ trước khi có tính năng này mặc định bị tắt. Ở đề luyện tập (cho làm nhiều lần, hiện đáp án ngay) bảng chỉ tính **lần làm đầu tiên**, nên không thể xem đáp án rồi làm lại để leo hạng. Có kiểm tra tích hợp cho từng điều kiện (`scripts/integration.ts` mục 11).
 
 **Làm sao học sinh không xem được đáp án khi đang làm bài?**
 Dữ liệu gửi xuống được lọc theo *danh sách trắng* (`attempt-view.ts`): chỉ chép các trường được phép, không có `isCorrect` hay đáp án trả lời ngắn. Truy vấn CSDL cũng không chọn các cột đó. Có test và kiểm tra tích hợp quét HTML và dữ liệu trang để bảo đảm.

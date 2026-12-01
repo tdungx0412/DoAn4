@@ -15,6 +15,9 @@ export function LeaderboardCard({ board, title, note }: { board: Leaderboard; ti
         <span className="text-sm text-slate-600">{board.total} bạn đã nộp</span>
       </div>
       {note && <p className="mb-3 text-sm text-slate-600">{note}</p>}
+      {board.mode === "first" && (
+        <p className="mb-3 text-sm text-slate-600">Đề luyện tập: xếp hạng theo lần làm đầu tiên của mỗi bạn (các lần làm lại không tính).</p>
+      )}
 
       <ol className="divide-y divide-slate-100">
         {board.top.map((e) => (
