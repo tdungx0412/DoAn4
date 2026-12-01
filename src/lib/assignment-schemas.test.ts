@@ -33,6 +33,15 @@ describe("parseAssignmentForm", () => {
       expect(r.data.shuffleOptions).toBe(false);
     }
   });
+  it("ô bảng xếp hạng được tích thì showLeaderboard = true", () => {
+    const r = parseAssignmentForm(form({ ...valid, showLeaderboard: "on" }), NOW);
+    expect(r.ok && r.data.showLeaderboard).toBe(true);
+  });
+  it("bỏ tích ô bảng xếp hạng thì showLeaderboard = false", () => {
+    const r = parseAssignmentForm(form(valid), NOW);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.showLeaderboard).toBe(false);
+  });
   it("giờ mở, giờ đóng, lớp đều tùy chọn", () => {
     const r = parseAssignmentForm(form({ ...valid, classId: "open", openAt: "", closeAt: "" }), NOW);
     expect(r.ok).toBe(true);

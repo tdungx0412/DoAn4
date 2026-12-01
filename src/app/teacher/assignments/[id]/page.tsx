@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CopyButton } from "@/components/copy-button";
 import { btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
-import { setAssignmentActive } from "@/app/actions/assignments";
+import { setAssignmentActive, setLeaderboardVisible } from "@/app/actions/assignments";
 import { SHOW_ANSWERS_LABEL } from "@/lib/assignment-schemas";
 import { assignmentStatus, STATUS_LABEL } from "@/lib/assignment-status";
 import { getAssignment } from "@/lib/assignments";
@@ -98,6 +98,20 @@ export default async function AssignmentPage({ params }: PageProps<"/teacher/ass
                 Mở lại bài
               </button>
             )}
+          </form>
+        </section>
+
+        <section aria-label="Bảng xếp hạng" className={card}>
+          <h2 className="mb-2 text-lg font-semibold">Bảng xếp hạng</h2>
+          <p className="mb-3 text-sm text-slate-600">
+            {a.showLeaderboard
+              ? "Đang hiện cho học sinh đã nộp bài: các bạn thấy top 10 và hạng của mình."
+              : "Đang ẩn với học sinh."}
+          </p>
+          <form action={setLeaderboardVisible.bind(null, a.id, !a.showLeaderboard)}>
+            <button type="submit" className={btnSecondary}>
+              {a.showLeaderboard ? "Ẩn bảng xếp hạng" : "Hiện bảng xếp hạng"}
+            </button>
           </form>
         </section>
 

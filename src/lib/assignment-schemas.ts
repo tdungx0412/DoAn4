@@ -25,6 +25,8 @@ export type AssignmentInput = {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   showAnswers: ShowAnswersMode;
+  /** Học sinh đã nộp bài thấy bảng xếp hạng (top 10 + hạng của mình). */
+  showLeaderboard: boolean;
 };
 
 export type AssignmentErrors = Record<string, string[]>;
@@ -97,6 +99,7 @@ export function parseAssignmentForm(fd: FormData, now: Date = new Date()): Assig
       shuffleQuestions: fd.get("shuffleQuestions") === "on",
       shuffleOptions: fd.get("shuffleOptions") === "on",
       showAnswers: showAnswers as ShowAnswersMode,
+      showLeaderboard: fd.get("showLeaderboard") === "on",
     },
   };
 }

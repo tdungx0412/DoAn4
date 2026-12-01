@@ -137,6 +137,11 @@ export function AssignmentForm({
         </label>
       </fieldset>
 
+      <label className="flex min-h-11 items-center gap-2">
+        <input type="checkbox" name="showLeaderboard" defaultChecked className="size-4" />
+        <span>Hiện bảng xếp hạng cho học sinh (top 10 và hạng của mỗi bạn)</span>
+      </label>
+
       <div>
         <label htmlFor="showAnswers" className="mb-1 block text-sm font-medium">
           Hiện đáp án cho học sinh
