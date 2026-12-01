@@ -27,7 +27,9 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 | F53 | Xuất Excel | Xong | Chống công thức độc |
 | F60–F65 | Lớp học | Xong | Mã lớp, duyệt, lưu trữ, đặt lại mã, bảng điểm lớp |
 
-**Phần mở rộng (mục 6 đặc tả):** chưa làm chế độ luyện tập từng câu, bảng xếp hạng, AI sinh câu hỏi.
+**Phần mở rộng (mục 6 đặc tả):**
+- **Đã làm:** kho đề luyện tập có sẵn (9 môn × 2 chủ đề × 40 câu, mục *Luyện tập* của học sinh, xem đáp án ngay sau mỗi lần nộp); **bảng xếp hạng** cho bài giao (học sinh đã nộp thấy top 10 và hạng của mình, giáo viên bật/tắt từng bài).
+- **Chưa làm:** luyện tập từng câu (bấm chọn là biết đúng/sai); **không làm:** AI sinh câu hỏi.
 **Không làm (đã nêu ở phạm vi):** giao diện quản trị, chế độ chơi live, chấm bài giấy, tích hợp Google Classroom.
 
 ## 2. Điểm khác so với thiết kế ban đầu
@@ -43,8 +45,8 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 
 | Loại | Số lượng | Cách chạy | Bao gồm |
 |---|---|---|---|
-| Test đơn vị | 293 test, 26 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
-| Kiểm thử tích hợp | 88 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm |
+| Test đơn vị | 408 test, 30 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
+| Kiểm thử tích hợp | 98 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm, quyền xem bảng xếp hạng |
 | Kiểm thử tải | 100 học sinh × đề 40 câu | `npm run test:load` | Cùng bắt đầu, cùng lưu 4.000 câu, cùng nộp lúc hết giờ; chấm lại độc lập để chắc điểm không lệch. Kết quả ở mục 3.1 |
 | Kiểm thử trình duyệt | thủ công, ghi lại trong lịch sử commit | – | Luồng đầy đủ giáo viên và học sinh, tấn công (lượt của người khác, lưu sau hạn, nộp hai lần, id giả, open redirect), rà soát tự động giao diện 375px |
 
@@ -87,11 +89,12 @@ Chuẩn bị: `npm run db:demo`, `npm run dev`. Mở hai cửa sổ trình duy�
 1. Nhập mã `BAKT22`: xem thông tin bài rồi bắt đầu.
 2. Làm vài câu (chọn 1, Đúng/Sai, trả lời ngắn). Chỉ ra: đồng hồ, "Đã lưu", bảng câu hỏi, đánh dấu xem lại.
 3. **Tải lại trang:** đáp án và thời gian còn lại vẫn giữ nguyên.
-4. Nộp bài, xem điểm, bấm "Xem lại bài làm" (chế độ hiện đáp án ngay).
+4. Nộp bài, xem điểm và **bảng xếp hạng** (top 10, dòng của mình tô nổi), bấm "Xem lại bài làm" (chế độ hiện đáp án ngay).
 
 **C. Quay lại giáo viên (2 phút)**
 1. Bảng điểm bài `BAKT22`: bài vừa nộp xuất hiện, phân bố điểm, câu sai nhiều nhất.
 2. Bảng điểm lớp, bấm **Tải Excel**.
+3. Mở chi tiết bài `THUK33`: bảng xếp hạng đang ẩn, bấm **Hiện bảng xếp hạng** (giáo viên quyết định bài nào cho học sinh thi đua).
 
 **D. Bảo mật (2 phút, chọn 1–2 ý)**
 - Mở bài `THUK33` (hiện đáp án sau khi đóng) bằng `hs01`: sau khi nộp không có nút "Xem lại"; mở "Xem nguồn trang" tìm không thấy đáp án.
@@ -99,6 +102,9 @@ Chuẩn bị: `npm run db:demo`, `npm run dev`. Mở hai cửa sổ trình duy�
 - Dán địa chỉ bài của người khác: 404.
 
 ## 5. Câu hỏi hội đồng hay hỏi
+
+**Bảng xếp hạng có làm lộ điểm của học sinh không?**
+Hạn chế tối đa: chỉ học sinh **đã nộp** bài đó mới thấy, chỉ thấy **top 10** và hạng của chính mình (bạn điểm thấp không bị nêu tên), chỉ có tên và điểm (không email). Giáo viên tắt được từng bài; khi tắt, máy chủ không đọc điểm người khác. Có kiểm tra tích hợp cho từng điều kiện (`scripts/integration.ts` mục 11).
 
 **Làm sao học sinh không xem được đáp án khi đang làm bài?**
 Dữ liệu gửi xuống được lọc theo *danh sách trắng* (`attempt-view.ts`): chỉ chép các trường được phép, không có `isCorrect` hay đáp án trả lời ngắn. Truy vấn CSDL cũng không chọn các cột đó. Có test và kiểm tra tích hợp quét HTML và dữ liệu trang để bảo đảm.
