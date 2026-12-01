@@ -87,8 +87,8 @@
   ```
   Thông báo lỗi (tiếng Việt): `need_attempt` → "Hãy làm bài một lần trước khi luyện từng câu."; `closed` → "Đề này đang tạm đóng."; câu không thuộc đề / dữ liệu sai → "Câu trả lời không hợp lệ."; rỗng → "Hãy chọn đáp án trước khi kiểm tra.".
 
-- [ ] **Step 1: Viết mục 12 integration** (dùng `A1`, `exam`, `q1..q4` sẵn có; đặt `A1.isPublic = true` ở đầu mục, trả lại `false` ở cuối; `s4` chưa nộp... chọn học sinh theo điều kiện thực tế của script, xác nhận bằng truy vấn trước khi dùng):
-  - học sinh chưa có lượt SUBMITTED → `getLearnSession` là `denied/need_attempt`, `answerPracticeQuestion` là `ok:false`;
+- [ ] **Step 1: Viết mục 12 integration** (dùng `A1`, `exam`, `q1..q4` sẵn có; đặt `A1.isPublic = true` ở đầu mục, trả lại `false` ở cuối; học sinh "chưa nộp" là `s6` — mục 11 cho `s6` bắt đầu A1 mà không nộp; kiểm bằng `check` rằng `s6` có 0 lượt SUBMITTED trong A1 trước khi dùng):
+  - `s6` (chưa có lượt SUBMITTED) → `getLearnSession` là `denied/need_attempt`, `answerPracticeQuestion` là `ok:false`;
   - `s1` (đã nộp) → phiên `ok`, `JSON.stringify(session)` **không chứa** `"isCorrect"` của câu chưa trả lời (kiểm: mọi `questions[i].result === null` và chuỗi JSON không có `SECRET-EXPL`);
   - `s1` trả lời `q1` đúng (`idOf(q1,"B")`) → `ok`, `isCorrect true`, `correctOptionIds` chỉ là id của B, `explanationHtml` có; phiên mới: chỉ `q1` có `result`, các câu khác vẫn `null`;
   - trả lời lại `q1` bằng đáp án sai → vẫn `isCorrect true` (giữ lần đầu), chỉ 1 dòng `PracticeAnswer`;
