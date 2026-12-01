@@ -20,4 +20,12 @@ describe("migration SQL", () => {
       if (known) expect(t, `${file}: \`${t}\` phải là \`${known}\``).toBe(known);
     }
   });
+
+  // Bài giao có từ trước khi thêm cột không được tự bật bảng xếp hạng (giáo viên chưa từng đồng ý công khai điểm).
+  it("migration bảng xếp hạng tắt bảng xếp hạng cho các bài giao đã có", () => {
+    const file = files.find((f) => path.basename(path.dirname(f)).endsWith("_leaderboard"));
+    expect(file, "không tìm thấy migration _leaderboard").toBeDefined();
+    const sql = readFileSync(file!, "utf8");
+    expect(sql).toMatch(/UPDATE\s+`Assignment`\s+SET\s+`showLeaderboard`\s*=\s*false/i);
+  });
 });
