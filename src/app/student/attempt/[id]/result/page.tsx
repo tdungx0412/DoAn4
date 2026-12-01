@@ -93,9 +93,15 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
 
         <div className="flex flex-wrap items-start gap-3">
           {canRetry && <StartAttemptForm assignmentId={result.assignmentId} label="Làm lại" />}
-          <Link href="/student/classes" className={btnSecondary}>
-            Về lớp của tôi
-          </Link>
+          {result.isPublic ? (
+            <Link href="/student/practice" className={btnSecondary}>
+              Về kho đề luyện tập
+            </Link>
+          ) : (
+            <Link href="/student/classes" className={btnSecondary}>
+              Về lớp của tôi
+            </Link>
+          )}
           <Link href="/join" className={btnSecondary}>
             Vào bài khác
           </Link>

@@ -5,13 +5,14 @@ import { getStudentDashboard } from "@/lib/dashboard";
 import { requireRole } from "@/lib/dal";
 import { formatVn } from "@/lib/datetime";
 import { describeTimeLeft, formatPoints } from "@/lib/format";
+import { countPracticeExams } from "@/lib/practice";
 
 export const metadata = { title: "Tổng quan | Luyện thi THPT" };
 
 export default async function StudentHome() {
   const user = await requireRole("STUDENT");
   const now = new Date();
-  const d = await getStudentDashboard(user.id, now);
+  const [d, practice] = await Promise.all([getStudentDashboard(user.id, now), countPracticeExams()]);
 
   return (
     <>
@@ -38,6 +39,20 @@ export default async function StudentHome() {
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {practice.exams > 0 && (
+          <section aria-label="Kho đề luyện tập" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 p-5 ring-1 ring-emerald-200">
+            <div>
+              <h2 className="text-lg font-semibold text-emerald-900">Kho đề luyện tập</h2>
+              <p className="text-sm text-emerald-900">
+                {practice.exams} đề có sẵn theo {practice.subjects} môn, làm ngay không cần mã.
+              </p>
+            </div>
+            <Link href="/student/practice" className={btnPrimary}>
+              Vào luyện tập
+            </Link>
           </section>
         )}
 
