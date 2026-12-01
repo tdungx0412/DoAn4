@@ -61,7 +61,7 @@ npm install
 npm run db:demo
 ```
 
-Tạo giáo viên, 12 học sinh, lớp, 14 câu hỏi Toán, 3 đề, 4 bài giao và kết quả có sẵn. Mật khẩu mọi tài khoản demo: `Demo@12345`.
+Tạo giáo viên, 12 học sinh, lớp, 14 câu hỏi Toán, 3 đề, 4 bài giao và kết quả có sẵn, kèm **kho đề luyện tập** 18 đề (9 môn × 2 chủ đề × 40 câu) mà học sinh nào cũng làm được ở mục *Luyện tập*. Mật khẩu mọi tài khoản demo: `Demo@12345`.
 
 | Tài khoản | Ghi chú |
 |---|---|
@@ -92,6 +92,7 @@ Khi khởi động, hệ thống tự kiểm tra `.env` và dừng kèm lời nh
 | `npm run lint` · `npm run typecheck` | Kiểm tra mã và kiểu |
 | `npm run db:migrate` | Tạo migration mới khi sửa `prisma/schema.prisma` |
 | `npm run db:demo` · `db:demo:clear` | Tạo / xóa dữ liệu demo |
+| `npm run db:practice` · `db:practice:clear` | Nạp lại / xóa riêng kho đề luyện tập |
 
 Các script kiểm thử và demo chỉ tạo và xóa dữ liệu có email đuôi `@demo.local`, `@itest.local` hoặc `@load.local`, không đụng dữ liệu thật và từ chối chạy khi `NODE_ENV=production`.
 

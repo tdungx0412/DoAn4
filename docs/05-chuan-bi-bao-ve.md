@@ -25,6 +25,7 @@ Làm từ chiều hôm trước, lặp lại lần cuối sáng hôm đó.
 - [ ] File `.env` có `DATABASE_URL` đúng mật khẩu và `SESSION_SECRET` dài.
 - [ ] `npm run db:demo` để đưa dữ liệu demo về trạng thái ban đầu (xóa mọi thay đổi do lần thử trước, kể cả mật khẩu).
 - [ ] `npm run build` rồi `npm start`, mở `/api/health` thấy `ok`.
+- [ ] Đăng nhập `hs01@demo.local`, mở mục *Luyện tập*: thấy đủ 9 môn, làm thử một đề, nộp xong xem được đáp án và lời giải.
 - [ ] Đăng nhập thử đủ 3 vai trò: `gv.hoa@demo.local`, `hs10@demo.local`, `hs01@demo.local` (mật khẩu `Demo@12345`).
 - [ ] Chạy `npm test` và `npm run test:integration`, chụp màn hình kết quả (293 test, 88 kiểm tra, kiểm thử tải 100 học sinh) để đưa vào phần kiểm thử.
 - [ ] Mở sẵn hai cửa sổ trình duyệt (giáo viên và học sinh), đã đăng nhập sẵn.
