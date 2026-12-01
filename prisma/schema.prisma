@@ -110,6 +110,8 @@ model Exam {
   subjectId   String
   title       String
   description String?  @db.Text
+  // Chủ đề của đề (dùng cho kho đề luyện tập). Đề thường để trống.
+  topic       String?
   createdAt   DateTime @default(now())
 
   owner       User           @relation(fields: [ownerId], references: [id])
@@ -173,11 +175,15 @@ model Assignment {
   shuffleOptions   Boolean     @default(false)
   showAnswers      ShowAnswers @default(AFTER_SUBMIT)
   isActive         Boolean     @default(true)
+  // Đề luyện tập công khai: luôn classId = null, ai đăng nhập học sinh cũng làm được.
+  isPublic         Boolean     @default(false)
   createdAt        DateTime    @default(now())
 
   exam     Exam      @relation(fields: [examId], references: [id])
   class    Class?    @relation(fields: [classId], references: [id])
   attempts Attempt[]
+
+  @@index([isPublic, isActive])
 }
 
 model Attempt {
