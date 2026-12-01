@@ -17,6 +17,7 @@ import { getAssignmentResults, getClassResults } from "../src/lib/gradebook";
 import { gradeAttempt } from "../src/lib/grading";
 import { getAttemptReview, getReviewAccess } from "../src/lib/results";
 import { getLeaderboardForStudent, getLeaderboardForTeacher } from "../src/lib/leaderboard-queries";
+import { answerPracticeQuestion, getLearnSession, resetLearnProgress } from "../src/lib/learn";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Từ chối chạy: kiểm thử tích hợp không được chạy khi NODE_ENV=production.");
@@ -302,6 +303,63 @@ async function main() {
   await db.assignment.update({ where: { id: A1.id }, data: { isPublic: false } });
   const priv = await getLeaderboardForStudent(s1.id, A1.id);
   check("bài giao thường xếp theo lượt điểm cao nhất", priv?.mode === "best" && priv.me?.score === Math.max(...s1Tries.map((t) => t.score ?? 0)));
+
+  console.log("== 12. Luyện từng câu (chỉ sau khi nộp 1 lần, không lộ đáp án câu chưa làm, chốt câu trả lời đầu)");
+  await db.assignment.update({ where: { id: A1.id }, data: { isPublic: true } });
+  check("s6 chưa có lượt nộp nào ở A1 (điều kiện để kiểm tra)", (await db.attempt.count({ where: { assignmentId: A1.id, studentId: s6.id, status: "SUBMITTED" } })) === 0);
+  const sess6 = await getLearnSession(s6.id, A1.id);
+  check("chưa nộp bài thì chưa được luyện từng câu", sess6.kind === "denied" && sess6.reason === "need_attempt", sess6);
+  check("chưa nộp bài thì không trả lời được", !(await answerPracticeQuestion(s6.id, A1.id, q1.id, idOf(q1, "B"))).ok);
+
+  const sess1 = await getLearnSession(s1.id, A1.id);
+  check("đã nộp thì vào được phiên luyện", sess1.kind === "ok" && sess1.questions.length === 4, sess1.kind);
+  if (sess1.kind === "ok") {
+    check("phiên mới: mọi câu chưa có kết quả", sess1.questions.every((q) => q.result === null));
+    for (const bad of ["isCorrect", "SECRET-EXPL", "7.77"]) check(`phiên mới không chứa "${bad}"`, !JSON.stringify(sess1).includes(bad));
+  }
+  const attemptsBefore = await db.attempt.count({ where: { assignmentId: A1.id, studentId: s1.id } });
+  const boardBefore = JSON.stringify(await getLeaderboardForStudent(s1.id, A1.id));
+
+  const ans1 = await answerPracticeQuestion(s1.id, A1.id, q1.id, idOf(q1, "B"));
+  check("trả lời đúng câu 1: đúng, đáp án đúng chỉ là B, có lời giải", ans1.ok && ans1.result.isCorrect && ans1.result.correctOptionIds.length === 1 && ans1.result.correctOptionIds[0] === idOf(q1, "B") && !!ans1.result.explanationHtml, ans1);
+  const sess1b = await getLearnSession(s1.id, A1.id);
+  if (sess1b.kind === "ok") {
+    check("sau khi trả lời: chỉ câu 1 có kết quả", sess1b.questions.filter((q) => q.result !== null).map((q) => q.id).join() === q1.id);
+    check("sau khi trả lời: đáp án trả lời ngắn (câu chưa làm) vẫn không lộ", !JSON.stringify(sess1b).includes("7.77"));
+    check("bắt đầu ở câu chưa làm đầu tiên", sess1b.startIndex === 1, sess1b.startIndex);
+  }
+  const learnAgain = await answerPracticeQuestion(s1.id, A1.id, q1.id, idOf(q1, "A"));
+  check("trả lời lại câu đã làm: giữ kết quả lần đầu", learnAgain.ok && learnAgain.result.isCorrect === true);
+  check("mỗi câu chỉ một dòng", (await db.practiceAnswer.count({ where: { studentId: s1.id, assignmentId: A1.id, questionId: q1.id } })) === 1);
+
+  const [lp1, lp2] = await Promise.all([
+    answerPracticeQuestion(s1.id, A1.id, q4.id, idOf(q4, "C")),
+    answerPracticeQuestion(s1.id, A1.id, q4.id, idOf(q4, "A")),
+  ]);
+  check("hai tab cùng trả lời: một dòng, hai kết quả giống nhau", lp1.ok && lp2.ok && lp1.result.isCorrect === lp2.result.isCorrect && (await db.practiceAnswer.count({ where: { studentId: s1.id, questionId: q4.id } })) === 1, { lp1, lp2 });
+  for (const empty of ["", null]) {
+    check(`câu trả lời rỗng (${JSON.stringify(empty)}) bị từ chối`, !(await answerPracticeQuestion(s1.id, A1.id, q3.id, empty)).ok);
+  }
+  check("câu trả lời rỗng không tạo dòng", (await db.practiceAnswer.count({ where: { studentId: s1.id, questionId: q3.id } })) === 0);
+  check("câu không thuộc đề bị từ chối", !(await answerPracticeQuestion(s1.id, A1.id, qOther.id, idOf(qOther, "A"))).ok);
+
+  check("luyện từng câu không tạo lượt làm", (await db.attempt.count({ where: { assignmentId: A1.id, studentId: s1.id } })) === attemptsBefore);
+  check("luyện từng câu không đổi bảng xếp hạng", JSON.stringify(await getLeaderboardForStudent(s1.id, A1.id)) === boardBefore);
+
+  const sess3 = await getLearnSession(s3.id, A1.id);
+  check("học sinh khác không thấy kết quả luyện của s1", sess3.kind === "ok" && sess3.questions.every((q) => q.result === null), sess3.kind);
+  await resetLearnProgress(s3.id, A1.id);
+  check("luyện lại của s3 không xóa tiến độ của s1", (await db.practiceAnswer.count({ where: { studentId: s1.id, assignmentId: A1.id } })) === 2);
+  await resetLearnProgress(s1.id, A1.id);
+  check("luyện lại từ đầu xóa tiến độ của chính mình", (await db.practiceAnswer.count({ where: { studentId: s1.id, assignmentId: A1.id } })) === 0);
+
+  await db.assignment.update({ where: { id: A1.id }, data: { isActive: false } });
+  const closed = await getLearnSession(s1.id, A1.id);
+  check("đề bị tắt thì không luyện được", closed.kind === "denied" && closed.reason === "closed");
+  await db.assignment.update({ where: { id: A1.id }, data: { isActive: true, isPublic: false } });
+  const notPub = await getLearnSession(s1.id, A1.id);
+  check("bài giao thường (không công khai) không có chế độ luyện từng câu", notPub.kind === "denied" && notPub.reason === "not_practice");
+  check("bài giao không tồn tại", (await getLearnSession(s1.id, "khong-co")).kind === "denied");
 
   console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
   if (fail > 0) process.exitCode = 1;
