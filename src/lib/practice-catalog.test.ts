@@ -21,30 +21,53 @@ describe("pickSubject", () => {
   });
 });
 
+const NOW = new Date("2026-12-01T03:00:00Z");
+const LATER = new Date(NOW.getTime() + 60 * 60_000); // còn hạn
+const EARLIER = new Date(NOW.getTime() - 60 * 60_000); // đã quá hạn từ lâu
+const sub = (score: number): StudentAttemptRow => ({ assignmentId: "a1", status: "SUBMITTED", score, deadlineAt: EARLIER });
+
 describe("buildPracticeCatalog", () => {
   it("bestScore lấy điểm cao nhất của lượt đã nộp, bỏ lượt đang làm", () => {
     const attempts: StudentAttemptRow[] = [
-      { assignmentId: "a1", status: "SUBMITTED", score: 6.5 },
-      { assignmentId: "a1", status: "SUBMITTED", score: 8.25 },
-      { assignmentId: "a1", status: "IN_PROGRESS", score: null },
+      sub(6.5),
+      sub(8.25),
+      { assignmentId: "a1", status: "IN_PROGRESS", score: null, deadlineAt: LATER },
     ];
-    const [group] = buildPracticeCatalog([exam()], attempts, "toan");
+    const [group] = buildPracticeCatalog([exam()], attempts, "toan", NOW);
     expect(group.exams[0]).toMatchObject({ bestScore: 8.25, attemptsUsed: 3, inProgress: true, attemptsLeft: 17 });
   });
 
   it("chưa làm: bestScore null, attemptsUsed 0, attemptsLeft = maxAttempts", () => {
-    const [group] = buildPracticeCatalog([exam()], [], "toan");
+    const [group] = buildPracticeCatalog([exam()], [], "toan", NOW);
     expect(group.exams[0]).toMatchObject({ bestScore: null, attemptsUsed: 0, inProgress: false, attemptsLeft: 20 });
   });
 
   it("đã dùng hết 20 lượt: attemptsLeft 0", () => {
-    const attempts = Array.from({ length: 20 }, () => ({ assignmentId: "a1", status: "SUBMITTED" as const, score: 5 }));
-    expect(buildPracticeCatalog([exam()], attempts, "toan")[0].exams[0].attemptsLeft).toBe(0);
+    const attempts = Array.from({ length: 20 }, () => sub(5));
+    expect(buildPracticeCatalog([exam()], attempts, "toan", NOW)[0].exams[0].attemptsLeft).toBe(0);
+  });
+
+  it("lượt IN_PROGRESS đã quá hạn (chưa được chốt) không tính là đang làm", () => {
+    const attempts: StudentAttemptRow[] = [sub(7), { assignmentId: "a1", status: "IN_PROGRESS", score: null, deadlineAt: EARLIER }];
+    expect(buildPracticeCatalog([exam()], attempts, "toan", NOW)[0].exams[0]).toMatchObject({ inProgress: false, attemptsUsed: 2, attemptsLeft: 18 });
+  });
+
+  it("lượt thứ 20 bỏ dở đã quá hạn: hết lượt, không hiện nút Làm tiếp", () => {
+    const attempts: StudentAttemptRow[] = [
+      ...Array.from({ length: 19 }, () => sub(5)),
+      { assignmentId: "a1", status: "IN_PROGRESS", score: null, deadlineAt: EARLIER },
+    ];
+    expect(buildPracticeCatalog([exam()], attempts, "toan", NOW)[0].exams[0]).toMatchObject({ inProgress: false, attemptsLeft: 0 });
+  });
+
+  it("lượt còn trong thời gian du di 5 giây sau hạn vẫn làm tiếp được (giống startAttempt)", () => {
+    const attempts: StudentAttemptRow[] = [{ assignmentId: "a1", status: "IN_PROGRESS", score: null, deadlineAt: new Date(NOW.getTime() - 2_000) }];
+    expect(buildPracticeCatalog([exam()], attempts, "toan", NOW)[0].exams[0].inProgress).toBe(true);
   });
 
   it("không lẫn lượt làm của đề khác", () => {
-    const attempts: StudentAttemptRow[] = [{ assignmentId: "khac", status: "SUBMITTED", score: 10 }];
-    expect(buildPracticeCatalog([exam()], attempts, "toan")[0].exams[0]).toMatchObject({ bestScore: null, attemptsUsed: 0 });
+    const attempts: StudentAttemptRow[] = [{ assignmentId: "khac", status: "SUBMITTED", score: 10, deadlineAt: EARLIER }];
+    expect(buildPracticeCatalog([exam()], attempts, "toan", NOW)[0].exams[0]).toMatchObject({ bestScore: null, attemptsUsed: 0 });
   });
 
   it("nhóm theo topic, giữ thứ tự xuất hiện; topic null vào nhóm 'Khác'", () => {
@@ -57,13 +80,14 @@ describe("buildPracticeCatalog", () => {
       ],
       [],
       "toan",
+      NOW,
     );
     expect(groups.map((g) => g.topic)).toEqual(["Tích phân", "Đạo hàm", "Khác"]);
     expect(groups[0].exams.map((e) => e.assignmentId)).toEqual(["a1", "a3"]);
   });
 
   it("chỉ lấy đề của subjectId được chọn", () => {
-    const groups = buildPracticeCatalog([exam({ assignmentId: "a1" }), exam({ assignmentId: "a2", subjectId: "ly" })], [], "ly");
+    const groups = buildPracticeCatalog([exam({ assignmentId: "a1" }), exam({ assignmentId: "a2", subjectId: "ly" })], [], "ly", NOW);
     expect(groups.flatMap((g) => g.exams.map((e) => e.assignmentId))).toEqual(["a2"]);
   });
 });
