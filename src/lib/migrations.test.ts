@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // Trên Windows MySQL không phân biệt hoa thường tên bảng, nhưng MySQL trên Linux (nơi deploy) thì CÓ.
 // Migration viết `assignment` thay vì `Assignment` sẽ chạy được trên máy nhưng hỏng khi deploy.
 const MIGRATIONS = path.resolve(__dirname, "../../prisma/migrations");
-const TABLES = ["User", "Subject", "Question", "Option", "Exam", "ExamQuestion", "Class", "ClassMember", "Assignment", "Attempt", "Answer"];
+const TABLES = ["User", "Subject", "Question", "Option", "Exam", "ExamQuestion", "Class", "ClassMember", "Assignment", "Attempt", "Answer", "PracticeAnswer"];
 
 describe("migration SQL", () => {
   const files = readdirSync(MIGRATIONS, { withFileTypes: true })
