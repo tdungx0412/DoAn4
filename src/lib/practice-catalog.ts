@@ -1,0 +1,77 @@
+// Hàm thuần dựng kho đề luyện tập cho học sinh (không truy cập CSDL, để test được).
+
+export type PracticeExamRow = {
+  assignmentId: string;
+  subjectId: string;
+  topic: string | null;
+  title: string;
+  questionCount: number;
+  durationMin: number;
+  maxAttempts: number;
+};
+export type StudentAttemptRow = { assignmentId: string; status: "IN_PROGRESS" | "SUBMITTED"; score: number | null };
+export type PracticeExamCard = PracticeExamRow & {
+  attemptsUsed: number;
+  /** Điểm cao nhất trong các lượt đã nộp (điểm đại diện, như bảng điểm), chưa nộp lượt nào thì null. */
+  bestScore: number | null;
+  inProgress: boolean;
+  attemptsLeft: number;
+};
+export type PracticeTopicGroup = { topic: string; exams: PracticeExamCard[] };
+
+const OTHER_TOPIC = "Khác";
+
+/** Môn được chọn: id hợp lệ thì dùng, id lạ hoặc thiếu thì lấy môn đầu, không có môn nào thì null. */
+export function pickSubject(subjectIds: readonly string[], requested: string | undefined): string | null {
+  if (requested && subjectIds.includes(requested)) return requested;
+  return subjectIds[0] ?? null;
+}
+
+/** Lọc đề của môn đã chọn, gắn số lượt/điểm cao nhất của học sinh, rồi nhóm theo chủ đề (giữ thứ tự xuất hiện). */
+export function buildPracticeCatalog(
+  exams: readonly PracticeExamRow[],
+  attempts: readonly StudentAttemptRow[],
+  subjectId: string,
+): PracticeTopicGroup[] {
+  const groups = new Map<string, PracticeExamCard[]>();
+  for (const e of exams) {
+    if (e.subjectId !== subjectId) continue;
+    const mine = attempts.filter((a) => a.assignmentId === e.assignmentId);
+    let bestScore: number | null = null;
+    for (const a of mine) {
+      if (a.status === "SUBMITTED" && a.score !== null && (bestScore === null || a.score > bestScore)) bestScore = a.score;
+    }
+    const card: PracticeExamCard = {
+      ...e,
+      attemptsUsed: mine.length,
+      bestScore,
+      inProgress: mine.some((a) => a.status === "IN_PROGRESS"),
+      attemptsLeft: Math.max(0, e.maxAttempts - mine.length),
+    };
+    const key = e.topic?.trim() || OTHER_TOPIC;
+    const list = groups.get(key);
+    if (list) list.push(card);
+    else groups.set(key, [card]);
+  }
+  return [...groups].map(([topic, list]) => ({ topic, exams: list }));
+}
+
+/** Thứ tự môn trên trang kho đề (như đề thi THPT, giống prisma/seed.ts); môn ngoài danh sách xếp sau theo tên. */
+const SUBJECT_ORDER = [
+  "Toán",
+  "Vật lí",
+  "Hóa học",
+  "Sinh học",
+  "Tiếng Anh",
+  "Lịch sử",
+  "Địa lí",
+  "Giáo dục kinh tế và pháp luật",
+  "Tin học",
+];
+
+export function compareSubjectNames(a: string, b: string): number {
+  const ia = SUBJECT_ORDER.indexOf(a);
+  const ib = SUBJECT_ORDER.indexOf(b);
+  if (ia !== ib) return (ia === -1 ? Infinity : ia) - (ib === -1 ? Infinity : ib);
+  return a.localeCompare(b, "vi");
+}
