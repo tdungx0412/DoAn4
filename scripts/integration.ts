@@ -379,6 +379,12 @@ async function main() {
   const notPub = await getLearnSession(s1.id, A1.id);
   check("bài giao thường (không công khai) không có chế độ luyện từng câu", notPub.kind === "denied" && notPub.reason === "not_practice");
   check("bài giao không tồn tại", (await getLearnSession(s1.id, "khong-co")).kind === "denied");
+  // Đề luyện tập không có câu nào (startAttempt từ chối đề rỗng nên tạo thẳng lượt đã nộp): trang luyện phải báo, không lỗi.
+  const emptyExam = await db.exam.create({ data: { ownerId: t1.id, subjectId: toan.id, title: "Đề rỗng" } });
+  const AE = await db.assignment.create({ data: { examId: emptyExam.id, code: "HHHHAE", durationMin: 45, maxAttempts: 2, isPublic: true } });
+  await db.attempt.create({ data: { assignmentId: AE.id, studentId: s1.id, deadlineAt: new Date(), submittedAt: new Date(), status: "SUBMITTED", score: 0 } });
+  const emptySess = await getLearnSession(s1.id, AE.id);
+  check("đề không có câu nào: báo, không mở phiên luyện rỗng", emptySess.kind === "denied" && emptySess.reason === "empty", emptySess);
 
   console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
   if (fail > 0) process.exitCode = 1;

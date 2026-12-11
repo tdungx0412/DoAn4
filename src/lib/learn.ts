@@ -13,17 +13,21 @@ export type LearnResult = LearnFeedback & { yourAnswer: { selected: unknown; tex
 export type LearnQuestion = ViewQuestion & { result: LearnResult | null };
 export type LearnSession =
   | { kind: "ok"; assignmentId: string; title: string; questions: LearnQuestion[]; startIndex: number; summary: LearnSummary }
-  | { kind: "denied"; reason: Exclude<LearnAccess, "ok"> | "not_found" };
+  | { kind: "denied"; reason: LearnDenyReason };
 export type AnswerOutcome = { ok: true; questionId: string; result: LearnResult; summary: LearnSummary } | { ok: false; message: string };
 
-const DENY_MESSAGE: Record<Exclude<LearnAccess, "ok"> | "not_found", string> = {
+/** Lý do không mở được phiên luyện: theo quy tắc (learnAccess), bài không tồn tại, hoặc đề chưa có câu nào. */
+export type LearnDenyReason = Exclude<LearnAccess, "ok"> | "not_found" | "empty";
+
+const DENY_MESSAGE: Record<LearnDenyReason, string> = {
+  empty: "Đề này chưa có câu hỏi nào để luyện.",
   need_attempt: "Hãy làm bài một lần trước khi luyện từng câu.",
   closed: "Đề này đang tạm đóng.",
   answers_hidden: "Đề này không cho xem đáp án nên không có chế độ luyện từng câu.",
   not_practice: "Không tìm thấy đề luyện tập.",
   not_found: "Không tìm thấy đề luyện tập.",
 };
-export const learnDenyMessage = (reason: Exclude<LearnAccess, "ok"> | "not_found") => DENY_MESSAGE[reason];
+export const learnDenyMessage = (reason: LearnDenyReason) => DENY_MESSAGE[reason];
 
 /** Kiểm quyền luyện: trả bài giao (examId, tiêu đề) nếu được phép. */
 async function checkAccess(studentId: string, assignmentId: string) {
@@ -79,6 +83,8 @@ export async function getLearnSession(studentId: string, assignmentId: string): 
   if (!access.ok) return { kind: "denied", reason: access.reason };
 
   const rows = await examQuestions(access.examId);
+  // Phiên rỗng sẽ làm trang luyện đọc câu đầu tiên không tồn tại: báo ngay từ máy chủ.
+  if (rows.length === 0) return { kind: "denied", reason: "empty" };
   const answers = await myAnswers(studentId, assignmentId);
   const byQuestion = new Map(answers.map((a) => [a.questionId, a]));
   // Danh sách trắng: chỉ chép các trường hiển thị, KHÔNG có isCorrect/correctText/explanation. Không xáo đáp án.
