@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { answerPracticeQuestionAction, resetLearnProgressAction } from "@/app/actions/learn";
 import { MathHtml } from "@/components/math-html";
@@ -16,6 +16,7 @@ const pct = (n: number, d: number) => (d === 0 ? 0 : Math.round((n / d) * 100));
 /** Luyện từng câu: chọn là biết ngay đúng/sai. Đáp án đúng chỉ có sau khi máy chủ chấm câu đó. */
 export function PracticeLearner({ session }: { session: Session }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { questions } = session;
   const [index, setIndex] = useState(session.startIndex);
   const [results, setResults] = useState<Record<string, LearnResult>>(() =>
@@ -23,6 +24,8 @@ export function PracticeLearner({ session }: { session: Session }) {
   );
   const [summary, setSummary] = useState<LearnSummary>(session.summary);
   const [error, setError] = useState<string | null>(null);
+  /** Phiên đăng nhập đã hết: hiện thêm link đăng nhập lại (quay về đúng trang này). */
+  const [needLogin, setNeedLogin] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const q = questions[index];
@@ -32,11 +35,13 @@ export function PracticeLearner({ session }: { session: Session }) {
   function submit(raw: unknown) {
     if (pending || result) return;
     setError(null);
+    setNeedLogin(false);
     startTransition(async () => {
       try {
         const r = await answerPracticeQuestionAction(session.assignmentId, q.id, raw);
         if (!r.ok) {
           setError(r.message);
+          setNeedLogin(Boolean(r.needLogin));
           return;
         }
         setResults((m) => ({ ...m, [r.questionId]: r.result }));
@@ -50,11 +55,13 @@ export function PracticeLearner({ session }: { session: Session }) {
   function reset() {
     if (!window.confirm("Xóa toàn bộ tiến độ luyện của đề này và làm lại từ câu 1?")) return;
     setError(null);
+    setNeedLogin(false);
     startTransition(async () => {
       try {
         const r = await resetLearnProgressAction(session.assignmentId);
         if (!r.ok) {
-          setError("Chưa xóa được tiến độ, hãy thử lại.");
+          setError(r.needLogin ? "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục luyện." : "Chưa xóa được tiến độ, hãy thử lại.");
+          setNeedLogin(Boolean(r.needLogin));
           return;
         }
         setResults({});
@@ -98,6 +105,14 @@ export function PracticeLearner({ session }: { session: Session }) {
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
             {error}
+            {needLogin && (
+              <>
+                {" "}
+                <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="font-semibold underline">
+                  Đăng nhập lại
+                </Link>
+              </>
+            )}
           </p>
         )}
 

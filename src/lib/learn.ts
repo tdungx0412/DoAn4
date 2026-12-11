@@ -14,7 +14,9 @@ export type LearnQuestion = ViewQuestion & { result: LearnResult | null };
 export type LearnSession =
   | { kind: "ok"; assignmentId: string; title: string; questions: LearnQuestion[]; startIndex: number; summary: LearnSummary }
   | { kind: "denied"; reason: LearnDenyReason };
-export type AnswerOutcome = { ok: true; questionId: string; result: LearnResult; summary: LearnSummary } | { ok: false; message: string };
+export type AnswerOutcome =
+  | { ok: true; questionId: string; result: LearnResult; summary: LearnSummary }
+  | { ok: false; message: string; /** Phiên đăng nhập đã hết: trình duyệt hiện link đăng nhập lại. */ needLogin?: boolean };
 
 /** Lý do không mở được phiên luyện: theo quy tắc (learnAccess), bài không tồn tại, hoặc đề chưa có câu nào. */
 export type LearnDenyReason = Exclude<LearnAccess, "ok"> | "not_found" | "empty";

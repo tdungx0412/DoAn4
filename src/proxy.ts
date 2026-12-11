@@ -8,6 +8,11 @@ export default async function proxy(req: NextRequest) {
   const required = requiredRoleForPath(req.nextUrl.pathname);
   if (!required) return NextResponse.next();
 
+  // Server Action là POST tới chính trang đang dùng nó (header "next-action"). Mọi action đều TỰ kiểm tra đăng nhập
+  // (requireRole hoặc trả về "hết phiên"), như tài liệu Next 16 yêu cầu. Nếu chuyển hướng ở đây, mã trình duyệt chỉ thấy
+  // lời gọi thất bại (tưởng mất mạng) và không bao giờ nhận được thông báo "phiên đăng nhập đã hết hạn".
+  if (req.method === "POST" && req.headers.has("next-action")) return NextResponse.next();
+
   const session = await decrypt(req.cookies.get("session")?.value);
   if (!session) {
     return NextResponse.redirect(new URL("/login", req.nextUrl));
