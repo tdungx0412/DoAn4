@@ -24,6 +24,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Không tiết lộ công nghệ máy chủ qua header X-Powered-By.
   poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      // Mặc định 1 MB. File Word/PDF đề thi được tới 4 MB (kiểm tra lại trong action), cộng phần đóng gói của form.
+      bodySizeLimit: "5mb",
+    },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
