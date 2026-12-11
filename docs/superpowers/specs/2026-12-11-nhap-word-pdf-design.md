@@ -95,7 +95,7 @@ Dòng "Đáp án: …"/"ĐA: …", tiêu đề phần ("PHẦN I…"), dòng tr�
 **Cờ cảnh báo từng câu** (hiện ở xem trước), chia 3 mức:
 - **Đỏ – phải xử lý trước khi nhập** (chọn đáp án hoặc bỏ tích): chưa rõ đáp án; đáp án mâu thuẫn giữa các nguồn.
 - **Chặn – không tích được**: thiếu/thừa phương án; dạng chưa hỗ trợ (có ý a) b) c) d) hoặc không có phương án).
-- **Vàng – chỉ để giáo viên để ý, không chặn**: đã tự sửa bố cục (chữ cái ở cuối dòng, bỏ chữ cái thừa `Aa.`, nối dòng bị ngắt);
+- **Vàng – chỉ để giáo viên để ý, không chặn**: đã tự sửa bố cục (chữ cái ở cuối dòng, bỏ chữ cái thừa `Aa.`). *Quyết định khi làm:* nối dòng bị ngắt **không** gắn cờ vì 83/150 câu của file mẫu bị ngắt dòng, cờ sẽ thành nhiễu;
   có công thức Word / hình ảnh (nội dung có thể thiếu); có ký tự `$` (đã tự giữ nguyên là chữ, xem dưới).
 - **Trùng ngân hàng**: tự bỏ tích, ghi "đã có trong ngân hàng" (xem mục 4.1 về tạo đề).
 

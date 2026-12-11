@@ -6,7 +6,7 @@
 
 | Vai trò | Làm được gì |
 |---|---|
-| **Giáo viên** | Tạo lớp (mã lớp, duyệt học sinh); soạn câu hỏi 3 dạng (chọn 1 đáp án, Đúng/Sai 4 ý, trả lời ngắn) có công thức toán và ảnh; nhập hàng loạt từ Excel; ghép đề, chia điểm, xem trước; giao bài cho lớp hoặc bằng mã; xem bảng điểm, thống kê từng câu, bảng điểm cả lớp; xuất Excel |
+| **Giáo viên** | Tạo lớp (mã lớp, duyệt học sinh); soạn câu hỏi 3 dạng (chọn 1 đáp án, Đúng/Sai 4 ý, trả lời ngắn) có công thức toán và ảnh; nhập hàng loạt từ Excel, Word hoặc PDF (đề có sẵn đáp án, xem trước rồi mới lưu); ghép đề, chia điểm, xem trước; giao bài cho lớp hoặc bằng mã; xem bảng điểm, thống kê từng câu, bảng điểm cả lớp; xuất Excel |
 | **Học sinh** | Vào lớp bằng mã; vào bài bằng mã hoặc link; làm bài có đồng hồ, tự lưu từng câu, tự nộp khi hết giờ; xem điểm, xem lại đáp án (theo chế độ giáo viên chọn), lịch sử làm bài |
 | **Mọi người** | Đăng ký, đăng nhập, sửa họ tên, đổi mật khẩu |
 
@@ -14,7 +14,7 @@ Chấm điểm câu Đúng/Sai theo thang đề THPT: đúng 1 / 2 / 3 / 4 ý đ
 
 ## Công nghệ
 
-Next.js 16 (App Router) · TypeScript · MySQL 8 + Prisma 7 · Tailwind CSS 4 · KaTeX · Zod 4 · Vitest · ExcelJS.
+Next.js 16 (App Router) · TypeScript · MySQL 8 + Prisma 7 · Tailwind CSS 4 · KaTeX · Zod 4 · Vitest · ExcelJS · unpdf.
 Đăng nhập tự xây dựng: mật khẩu băm bcrypt, phiên là JWT trong cookie `httpOnly`.
 
 ## Cài đặt và chạy
@@ -87,7 +87,7 @@ Khi khởi động, hệ thống tự kiểm tra `.env` và dừng kèm lời nh
 | `npm run dev` | Chạy chế độ phát triển |
 | `npm run build` / `npm start` | Build và chạy bản thật |
 | `npm test` | Test đơn vị (Vitest) |
-| `npm run test:integration` | Kiểm thử tích hợp trên CSDL thật (88 kiểm tra: chấm điểm, hết giờ, chạy song song, rò rỉ đáp án, quyền truy cập) |
+| `npm run test:integration` | Kiểm thử tích hợp trên CSDL thật (152 kiểm tra: chấm điểm, nhập đề Word, hết giờ, chạy song song, rò rỉ đáp án, quyền truy cập) |
 | `npm run test:load` | Kiểm thử tải: 100 học sinh cùng làm đề 40 câu, cùng nộp lúc hết giờ (đo thời gian, kiểm tra điểm không lệch) |
 | `npm run lint` · `npm run typecheck` | Kiểm tra mã và kiểu |
 | `npm run db:migrate` | Tạo migration mới khi sửa `prisma/schema.prisma` |
@@ -115,7 +115,7 @@ Quy ước và các bài học kỹ thuật nằm trong [CLAUDE.md](CLAUDE.md). 
 - Đồng hồ và hạn nộp do **máy chủ** quyết định; chấm điểm ở máy chủ; khóa dòng `FOR UPDATE` để lưu đáp án và nộp bài không lệch khi chạy song song.
 - Mỗi người dùng chỉ truy cập dữ liệu của mình (quyền kiểm tra ngay trong truy vấn CSDL, người khác nhận 404).
 - Giới hạn số lần thử ở đăng nhập, đăng ký, đổi mật khẩu, nhập mã lớp/mã bài.
-- Chống open redirect, chống công thức độc khi xuất Excel, chống bom nén khi nhập Excel, nhận diện ảnh theo nội dung thật, header bảo mật.
+- Chống open redirect, chống công thức độc khi xuất Excel, chống bom nén khi nhập Excel/Word, nhận loại file theo nội dung, nhận diện ảnh theo nội dung thật, header bảo mật.
 
 ## Hạn chế đã biết
 

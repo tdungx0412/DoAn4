@@ -12,7 +12,7 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 | F10 | Thêm, sửa, xóa câu hỏi | Xong | Xóa mềm; câu trong đề đã giao thì khóa sửa, có "Nhân bản" |
 | F11 | Công thức toán, ảnh | Xong | KaTeX có xem trước; ảnh tối đa 2MB, nhận diện theo nội dung thật |
 | F12 | Tìm kiếm, lọc | Xong | Lọc theo môn, dạng, mức độ, chuyên đề; phân trang |
-| F13 | Nhập câu hỏi từ Excel | Xong | Tất cả hoặc không; báo lỗi từng dòng; chống trùng và chống bom nén |
+| F13 | Nhập câu hỏi từ Excel, Word, PDF | Xong | Excel: tất cả hoặc không, báo lỗi từng dòng. Word/PDF (đề tự gõ, câu chọn 1 đáp án): tự nhận đáp án tô màu/gạch chân/"Đáp án: B"/bảng đáp án, xem trước rồi mới lưu, tạo luôn đề. Chống trùng, chống bom nén, nhận loại file theo nội dung |
 | F20 | Tạo đề, chia điểm | Xong | **Khác thiết kế:** đổi thứ tự bằng nút lên/xuống thay vì kéo thả (dùng tốt hơn trên điện thoại) |
 | F21 | Xem trước đề | Xong | Có công tắc hiện đáp án |
 | F22 | Nhân bản, xóa đề | Xong | Đề đã giao thì khóa danh sách câu và điểm, không xóa được |
@@ -45,8 +45,8 @@ Tài liệu này đối chiếu **đặc tả ban đầu** (`01-dac-ta-chuc-nang
 
 | Loại | Số lượng | Cách chạy | Bao gồm |
 |---|---|---|---|
-| Test đơn vị | 438 test, 32 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, chống công thức độc, chống bom nén |
-| Kiểm thử tích hợp | 135 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm, quyền xem bảng xếp hạng, luyện từng câu (không lộ đáp án câu chưa làm, chốt câu trả lời đầu, hai tab cùng lúc) |
+| Test đơn vị | 501 test, 39 tệp | `npm test` | Chấm điểm, hạn nộp, xáo trộn, kiểm tra đáp án, quyền xem đáp án, thống kê, giờ Việt Nam, chống open redirect, giới hạn số lần thử, nhập Excel, nhận diện câu hỏi trong đề Word/PDF (có file đề thật 150 câu), chống công thức độc, chống bom nén |
+| Kiểm thử tích hợp | 152 kiểm tra | `npm run test:integration` | Chạy trên MySQL thật: làm bài, hết giờ, chạy song song, rò rỉ đáp án theo 3 chế độ, quyền truy cập chéo, bảng điểm, quyền xem bảng xếp hạng, luyện từng câu (không lộ đáp án câu chưa làm, chốt câu trả lời đầu, hai tab cùng lúc), nhập đề Word (nhập lại không tạo câu trùng, giáo viên khác có dữ liệu riêng, một câu sai thì không lưu câu nào) |
 | Kiểm thử tải | 100 học sinh × đề 40 câu | `npm run test:load` | Cùng bắt đầu, cùng lưu 4.000 câu, cùng nộp lúc hết giờ; chấm lại độc lập để chắc điểm không lệch. Kết quả ở mục 3.1 |
 | Kiểm thử trình duyệt | thủ công, ghi lại trong lịch sử commit | – | Luồng đầy đủ giáo viên và học sinh, tấn công (lượt của người khác, lưu sau hạn, nộp hai lần, id giả, open redirect), rà soát tự động giao diện 375px |
 
@@ -81,7 +81,7 @@ Chuẩn bị: `npm run db:demo`, `npm run dev`. Mở hai cửa sổ trình duy�
 **A. Giáo viên (`gv.hoa@demo.local`, 4 phút)**
 1. Trang tổng quan: số liệu, học sinh chờ duyệt, bài đang mở.
 2. Lớp 12A1: duyệt học sinh `hs11`, xem mã lớp.
-3. Câu hỏi: xem câu có công thức KaTeX; soạn nhanh một câu Đúng/Sai; **nhập từ Excel** bằng file mẫu (cho thấy báo lỗi từng dòng nếu sửa sai một ô).
+3. Câu hỏi: xem câu có công thức KaTeX; soạn nhanh một câu Đúng/Sai; **nhập từ Excel** bằng file mẫu (cho thấy báo lỗi từng dòng nếu sửa sai một ô); **nhập đề Word** `150cauhoiTN.docx` (có trong `src/lib/doc-import/__fixtures__/`): xem trước 150 câu, đáp án tô vàng được nhận đủ, câu 6 có ghi chú "đã tự sửa", tích "Tạo luôn đề thi" rồi bấm Nhập.
 4. Đề thi: mở "Đề thử THPT số 1": thêm câu, đổi thứ tự, "Chia đều thành 10 điểm", xem trước.
 5. Giao bài: tạo bài mới cho lớp, đặt giờ đóng, lấy mã và link.
 
@@ -124,6 +124,9 @@ Ràng buộc duy nhất `(assignmentId, studentId, attemptNo)` ở tầng CSDL c
 
 **Giáo viên A có xem được dữ liệu của giáo viên B không?**
 Không. Quyền sở hữu nằm ngay trong câu truy vấn (`where` có `ownerId`/`teacherId`), người khác nhận 404 như không tồn tại. Có kiểm tra tích hợp cho từng loại dữ liệu.
+
+**Đọc đề Word/PDF tự gõ thế nào? Đọc sai thì sao?**
+Đọc file thành các dòng kèm định dạng, nhận "Câu N" và phương án A–D theo đúng thứ tự (dòng không khớp thì nối vào phần trước, nên câu bị ngắt dòng vẫn đúng). Đáp án lấy từ dòng "Đáp án: B", bảng đáp án cuối đề, hoặc phương án duy nhất được tô màu/gạch chân/in đậm. Hệ thống **không đoán**: không thấy đáp án hoặc các nguồn mâu thuẫn thì gắn cờ đỏ, giáo viên phải chọn. Không lưu gì cho tới khi giáo viên xem trước và bấm Nhập; lúc đó máy chủ kiểm tra lại toàn bộ bằng đúng bộ kiểm tra của Excel. Có test với một file đề thật 150 câu (khớp đủ 150 đáp án, đối chiếu tay 12 câu).
 
 **Tên học sinh là công thức độc thì file Excel có nguy hiểm không?**
 Mọi chữ người dùng nhập đều qua `safeCell()`, thêm dấu nháy vào ô bắt đầu bằng `= + - @`. Đã đọc lại file thật: 0 ô là công thức hoặc siêu liên kết.
