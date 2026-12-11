@@ -9,7 +9,20 @@ export function parseInlineAnswer(text: string): Letter | null {
   return m ? (m[1].toUpperCase() as Letter) : null;
 }
 
-const KEY_HEADING_RE = /^(?:bảng\s+)?đáp\s*án(?:\s+(?:tham\s+khảo|trắc\s+nghiệm|chi\s+tiết))?\s*[:.]?\s*$/iu;
+const HEADING_START_RE = /^(?:bảng\s+)?(?:đáp\s*án|hướng\s*dẫn\s*(?:giải|chấm)|lời\s*giải)/iu;
+const HEADING_REST_RE = /^(?:tham\s*khảo|trắc\s*nghiệm|chi\s*tiết|và\s+(?:hướng\s*dẫn\s*(?:giải|chấm)|lời\s*giải)(?:\s+chi\s*tiết)?)?$/iu;
+
+/**
+ * Tiêu đề phần đáp án/lời giải cuối đề: "ĐÁP ÁN", "Bảng đáp án:", "ĐÁP ÁN VÀ HƯỚNG DẪN GIẢI", "Lời giải chi tiết",
+ * hoặc ô "Câu" đứng riêng (đầu hàng của bảng đáp án ngang). Không nhận dòng đáp án của một câu ("Đáp án: B", "Đáp án: 5").
+ */
+function isKeyHeading(t: string): boolean {
+  if (/^câu\s*[:.]?$/iu.test(t)) return true;
+  const m = t.match(HEADING_START_RE);
+  if (!m || /\d/.test(t) || parseInlineAnswer(t)) return false;
+  const rest = t.slice(m[0].length).replace(/^[\s:.\-–]+|[\s:.]+$/gu, "");
+  return rest === "" || HEADING_REST_RE.test(rest) || (rest === rest.toUpperCase() && t.length <= 80);
+}
 /** "Câu 1: A" đứng riêng một dòng: là bảng đáp án, không phải câu hỏi (câu hỏi không chỉ có một chữ cái). */
 const KEY_LINE_RE = /^câu\s*\d{1,3}\s*[:.)\-]?\s*[A-D]\s*\.?$/iu;
 // Số đứng riêng (không dính chữ/số đằng trước), rồi chữ cái A–D đứng riêng. Chữ thường chỉ nhận khi có dấu ngăn ("1.a", "1-a"):
@@ -20,10 +33,10 @@ const KEY_FILLER_RE = /đáp\s*án|câu|[\s.,;:|\-–—_()]/giu;
 const NUMBER_RE = /(?<![\p{L}\d])(\d{1,3})(?!\d)/gu;
 const LETTER_RE = /(?<![\p{L}\d])([A-Da-d])(?![\p{L}\d])/gu;
 
-/** Dòng mở đầu bảng đáp án: tiêu đề "ĐÁP ÁN"/"Bảng đáp án", dòng "Câu 1: A", hoặc dòng có từ 3 cặp số–chữ. */
+/** Dòng mở đầu phần đáp án cuối đề: tiêu đề (isKeyHeading), dòng "Câu 1: A", hoặc dòng có từ 3 cặp số–chữ. */
 export function isAnswerKeyStart(text: string): boolean {
   const t = text.trim();
-  if (KEY_HEADING_RE.test(t) || KEY_LINE_RE.test(t)) return true;
+  if (isKeyHeading(t) || KEY_LINE_RE.test(t)) return true;
   // Dòng mở đầu bằng chữ cái phương án ("A. 1  B. 2  C. 4  D. 9") là các phương án, không phải bảng đáp án.
   if (/^[A-D](?:[.):]|\s)/u.test(t)) return false;
   // Ít nhất 3 cặp số–chữ và dòng gần như chỉ có các cặp đó (câu hỏi có "1 B 2 C 3 D" lẫn trong chữ thì không tính).

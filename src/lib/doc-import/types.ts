@@ -18,6 +18,7 @@ export type DocFlag =
   | "answer_conflict"
   | "missing_options"
   | "unsupported_type"
+  | "too_long"
   | "layout_fixed"
   | "has_math"
   | "has_image"
@@ -44,6 +45,7 @@ const LEVEL: Record<DocFlag, FlagLevel> = {
   answer_conflict: "red",
   missing_options: "block",
   unsupported_type: "block",
+  too_long: "block",
   layout_fixed: "yellow",
   has_math: "yellow",
   has_image: "yellow",

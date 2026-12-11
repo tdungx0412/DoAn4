@@ -17,6 +17,7 @@ const FLAG_TEXT: Record<DocFlag, string> = {
   answer_conflict: "Các cách ghi đáp án trong file chỉ ra các đáp án khác nhau. Hãy chọn đáp án đúng hoặc bỏ chọn câu này.",
   missing_options: "Không đọc được đủ 4 phương án A, B, C, D nên không nhập được. Hãy sửa trong file rồi tải lại.",
   unsupported_type: "Chỉ nhập được câu chọn 1 đáp án (A, B, C, D). Câu Đúng/Sai hoặc trả lời ngắn hãy nhập bằng Excel hoặc soạn tay.",
+  too_long: "Câu quá dài (nội dung tối đa 5000 ký tự, mỗi phương án tối đa 1000 ký tự) nên không nhập được. Có thể phần chữ cuối đề đã bị dính vào câu này; hãy sửa trong file rồi tải lại.",
   layout_fixed: 'Hệ thống đã tự sửa cách trình bày (chữ cái phương án nằm cuối dòng, hoặc ký tự thừa như "Aa."). Hãy xem lại các phương án.',
   has_math: "Câu có công thức của Word, phần công thức không đọc được. Hãy sửa lại câu sau khi nhập.",
   has_image: "Câu có hình ảnh, hình không được nhập. Hãy thêm hình sau khi nhập nếu cần.",
@@ -25,8 +26,8 @@ const FLAG_TEXT: Record<DocFlag, string> = {
   duplicate_file: "Câu này trùng hệt một câu trước đó trong file nên được bỏ qua.",
 };
 
-/** Câu được phép chọn: đọc đủ 4 phương án và không trùng câu khác trong file. */
-const selectable = (q: ParsedDocQuestion) => q.options !== null && !q.flags.includes("duplicate_file");
+/** Câu được phép chọn: đọc đủ 4 phương án, không có cờ chặn và không trùng câu khác trong file. */
+const selectable = (q: ParsedDocQuestion) => q.options !== null && !q.flags.some((f) => flagLevel(f) === "block") && !q.flags.includes("duplicate_file");
 /** Chọn sẵn: được phép chọn và chưa có trong ngân hàng. */
 const preselected = (q: ParsedDocQuestion) => selectable(q) && !q.flags.includes("duplicate_bank");
 const needsReview = (q: ParsedDocQuestion) => q.flags.some((f) => flagLevel(f) === "red");

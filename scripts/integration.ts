@@ -444,6 +444,8 @@ async function main() {
   check("tên đề quá ngắn bị từ chối, không lưu câu", !dr7.ok && (await countQ(t1.id)) === t1Mid, dr7);
   const dr8 = await confirmDocImport(t1.id, { subjectId: "khong-co-mon", fileName: "x.docx", createExam: false, examTitle: "", items: [fresh(4)] });
   check("môn không tồn tại bị từ chối", !dr8.ok, dr8);
+  const drLong = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: false, examTitle: "", items: [fresh(6), { ...fresh(7), number: 42, content: "x".repeat(25_000) }] });
+  check("câu vượt giới hạn dữ liệu gửi lên: báo đúng số câu", !drLong.ok && drLong.errors?.[0]?.number === 42 && (await countQ(t1.id)) === t1Mid, drLong);
   const dr9 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: false, examTitle: "", items: [fresh(5), { ...fresh(5), number: 9 }] });
   check("gửi lên hai câu trùng hệt (nội dung và phương án): từ chối, báo câu sau", !dr9.ok && dr9.errors?.[0]?.number === 9 && (await countQ(t1.id)) === t1Mid, dr9);
   check("câu 14 và 83 của file mẫu cùng lời dẫn, khác phương án: không bị coi là trùng", pv1.questions[82].flags.length === 0 && pv1.questions[82].answer === "C");
