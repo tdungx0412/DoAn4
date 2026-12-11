@@ -26,6 +26,8 @@ export function PracticeLearner({ session }: { session: Session }) {
   const [error, setError] = useState<string | null>(null);
   /** Phiên đăng nhập đã hết: hiện thêm link đăng nhập lại (quay về đúng trang này). */
   const [needLogin, setNeedLogin] = useState(false);
+  /** Tăng mỗi lần "Luyện lại từ đầu" để ô trả lời được dựng mới (kể cả khi đang đứng ở câu 1, key theo câu không đổi). */
+  const [round, setRound] = useState(0);
   const [pending, startTransition] = useTransition();
 
   const q = questions[index];
@@ -67,6 +69,7 @@ export function PracticeLearner({ session }: { session: Session }) {
         setResults({});
         setSummary({ ...summary, answered: 0, correct: 0, correctRate: null, done: false });
         setIndex(0);
+        setRound((n) => n + 1);
         router.refresh();
       } catch {
         // Mất mạng: báo ngay tại chỗ, giữ nguyên tiến độ trên màn hình (không ném lỗi ra cả trang).
@@ -100,7 +103,7 @@ export function PracticeLearner({ session }: { session: Session }) {
           <img src={q.imageUrl} alt={`Hình minh họa câu ${index + 1}`} className="max-h-80 rounded-lg border border-slate-200" />
         )}
 
-        <AnswerArea key={q.id} question={q} result={result} pending={pending} onSubmit={submit} />
+        <AnswerArea key={`${q.id}:${round}`} question={q} result={result} pending={pending} onSubmit={submit} />
 
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -173,8 +176,11 @@ function AnswerArea({
   onSubmit: (raw: unknown) => void;
 }) {
   const locked = result !== null || pending;
-  const [tf, setTf] = useState<Record<string, boolean>>(() => (result?.yourAnswer.selected as Record<string, boolean>) ?? {});
-  const [text, setText] = useState(result?.yourAnswer.textAnswer ?? "");
+  const [draftTf, setTf] = useState<Record<string, boolean>>({});
+  const [draftText, setText] = useState("");
+  // Đã có kết quả thì luôn hiện câu trả lời ĐÃ CHỐT trên máy chủ (có thể do tab khác gửi trước), không phải lựa chọn tạm của tab này.
+  const tf = result ? ((result.yourAnswer.selected as Record<string, boolean> | null) ?? {}) : draftTf;
+  const text = result ? (result.yourAnswer.textAnswer ?? "") : draftText;
 
   if (question.type === "SINGLE_CHOICE") {
     const chosen = typeof result?.yourAnswer.selected === "string" ? result.yourAnswer.selected : null;
