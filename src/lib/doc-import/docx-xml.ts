@@ -11,12 +11,66 @@ function decode(s: string): string {
   });
 }
 
-/** Giá trị thuộc tính w:val (hoặc thuộc tính khác) của thẻ đầu tiên có tên `tag` trong chuỗi rPr. */
+// Chỉ dùng indexOf, không dùng biểu thức chính quy kiểu "<w:p>[\\s\\S]*?</w:p>": với thẻ mở không có thẻ đóng,
+// biểu thức lười quét lại tới cuối chuỗi ở mỗi vị trí (thời gian bình phương), một file Word cố ý tạo ra (20 MB khi giải nén)
+// có thể làm treo máy chủ hàng giờ. Mỗi hàm dưới đây quét chuỗi một lần; thiếu thẻ đóng thì dừng.
+
+/** Vị trí thẻ mở <name (theo sau là khoảng trắng, ">" hoặc "/") từ vị trí from; -1 nếu không có. */
+function findOpen(s: string, name: string, from: number): number {
+  const needle = "<" + name;
+  for (let i = s.indexOf(needle, from); i >= 0; i = s.indexOf(needle, i + 1)) {
+    const c = s[i + needle.length];
+    if (c === ">" || c === "/" || c === " " || c === "\t" || c === "\n" || c === "\r") return i;
+  }
+  return -1;
+}
+
+type Element = { start: number; end: number; tag: string; body: string };
+
+/** Các phần tử <name ...>...</name> (hoặc <name/>) theo thứ tự, không lồng nhau. Gặp thẻ hỏng thì dừng. */
+function* elements(s: string, name: string): Generator<Element> {
+  const close = "</" + name + ">";
+  let pos = 0;
+  for (;;) {
+    const i = findOpen(s, name, pos);
+    if (i < 0) return;
+    const gt = s.indexOf(">", i);
+    if (gt < 0) return;
+    const tag = s.slice(i, gt + 1);
+    if (s[gt - 1] === "/") {
+      yield { start: i, end: gt + 1, tag, body: "" };
+      pos = gt + 1;
+      continue;
+    }
+    const e = s.indexOf(close, gt + 1);
+    if (e < 0) return;
+    yield { start: i, end: e + close.length, tag, body: s.slice(gt + 1, e) };
+    pos = e + close.length;
+  }
+}
+
+/** Bỏ các phần tử name khỏi chuỗi. */
+function removeElements(s: string, name: string): string {
+  let out = "";
+  let pos = 0;
+  for (const el of elements(s, name)) {
+    out += s.slice(pos, el.start);
+    pos = el.end;
+  }
+  return out + s.slice(pos);
+}
+
+/** Giá trị thuộc tính w:val (hoặc thuộc tính khác) của thẻ đầu tiên có tên tag trong chuỗi rPr. */
 function attr(rPr: string, tag: string, name = "w:val"): string | null | undefined {
-  const m = rPr.match(new RegExp(`<${tag}(\\s[^>]*)?/?>`));
-  if (!m) return undefined; // không có thẻ
-  const a = (m[1] ?? "").match(new RegExp(`${name}="([^"]*)"`));
-  return a ? a[1] : null; // có thẻ, không có thuộc tính
+  const i = findOpen(rPr, tag, 0);
+  if (i < 0) return undefined; // không có thẻ
+  const gt = rPr.indexOf(">", i);
+  const t = rPr.slice(i, gt < 0 ? rPr.length : gt);
+  const a = t.indexOf(" " + name + "=\"");
+  if (a < 0) return null; // có thẻ, không có thuộc tính
+  const from = a + name.length + 3;
+  const q = t.indexOf("\"", from);
+  return q < 0 ? null : t.slice(from, q);
 }
 
 const OFF = new Set(["0", "false", "off", "none"]);
@@ -41,22 +95,39 @@ function marksOf(rPr: string): RunMarks {
 /** Chữ của một run: các <w:t>, <w:tab/> và <w:br/> (xuống dòng mềm) thành dấu cách. */
 function runText(r: string): string {
   let out = "";
-  for (const m of r.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br(?:\s[^>]*)?\/>|<w:cr\/>/g)) {
-    out += m[1] !== undefined ? decode(m[1]) : " ";
+  let pos = 0;
+  for (;;) {
+    const i = r.indexOf("<w:", pos);
+    if (i < 0) return out;
+    const gt = r.indexOf(">", i);
+    if (gt < 0) return out;
+    const name = r.slice(i + 3, gt).split(/[\s/]/, 1)[0];
+    if (name === "t") {
+      if (r[gt - 1] === "/") {
+        pos = gt + 1;
+        continue;
+      }
+      const e = r.indexOf("</w:t>", gt + 1);
+      if (e < 0) return out;
+      out += decode(r.slice(gt + 1, e));
+      pos = e + 6;
+    } else {
+      if (name === "tab" || name === "br" || name === "cr") out += " ";
+      pos = gt + 1;
+    }
   }
-  return out;
 }
 
 function parseParagraph(p: string): DocParagraph {
   const runs: DocRun[] = [];
   // Công thức Word (<m:oMath>) không được chuyển thành chữ thường: bỏ khỏi phần chữ, chỉ gắn cờ hasMath.
-  const withoutMath = p.replace(/<m:oMathPara[\s\S]*?<\/m:oMathPara>|<m:oMath[\s>][\s\S]*?<\/m:oMath>/g, "");
-  for (const m of withoutMath.matchAll(/<w:r(?:\s[^>]*)?>([\s\S]*?)<\/w:r>/g)) {
-    const body = m[1];
+  const withoutMath = removeElements(removeElements(p, "m:oMathPara"), "m:oMath");
+  for (const { body } of elements(withoutMath, "w:r")) {
     const text = runText(body);
     if (!text) continue;
-    const rPr = body.match(/<w:rPr>([\s\S]*?)<\/w:rPr>/)?.[1] ?? "";
-    runs.push({ text, marks: marksOf(rPr) });
+    const a = body.indexOf("<w:rPr>");
+    const b = a < 0 ? -1 : body.indexOf("</w:rPr>", a);
+    runs.push({ text, marks: marksOf(b < 0 ? "" : body.slice(a + 7, b)) });
   }
   return {
     text: runs.map((r) => r.text).join("").replace(/\s+/g, " ").trim(),
@@ -72,8 +143,8 @@ function parseParagraph(p: string): DocParagraph {
  */
 export function parseDocumentXml(xml: string): DocParagraph[] {
   const out: DocParagraph[] = [];
-  for (const m of xml.matchAll(/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>/g)) {
-    const para = parseParagraph(m[1]);
+  for (const { body } of elements(xml, "w:p")) {
+    const para = parseParagraph(body);
     if (para.text) out.push(para);
   }
   return out;

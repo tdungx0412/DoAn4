@@ -12,8 +12,11 @@ export function parseInlineAnswer(text: string): Letter | null {
 const KEY_HEADING_RE = /^(?:bảng\s+)?đáp\s*án(?:\s+(?:tham\s+khảo|trắc\s+nghiệm|chi\s+tiết))?\s*[:.]?\s*$/iu;
 /** "Câu 1: A" đứng riêng một dòng: là bảng đáp án, không phải câu hỏi (câu hỏi không chỉ có một chữ cái). */
 const KEY_LINE_RE = /^câu\s*\d{1,3}\s*[:.)\-]?\s*[A-D]\s*\.?$/iu;
-// Số đứng riêng (không dính chữ/số đằng trước), rồi tùy chọn dấu, rồi chữ cái A–D đứng riêng.
-const PAIR_RE = /(?<![\p{L}\d])(?:câu\s*)?(\d{1,3})\s*[.\-:)]?\s*([A-Da-d])(?![\p{L}\d])/giu;
+// Số đứng riêng (không dính chữ/số đằng trước), rồi chữ cái A–D đứng riêng. Chữ thường chỉ nhận khi có dấu ngăn ("1.a", "1-a"):
+// "2a, 3a, 4a" trong đề hình học là hệ số nhân a, không phải đáp án.
+const PAIR_RE = /(?<![\p{L}\d])(?:[cC][âÂ][uU]\s*)?(\d{1,3})(?:\s*[.\-:)]\s*([A-Da-d])|\s*([A-D]))(?![\p{L}\d])/gu;
+/** Những gì được phép còn lại trên một dòng bảng đáp án sau khi bỏ các cặp số–chữ. */
+const KEY_FILLER_RE = /đáp\s*án|câu|[\s.,;:|\-–—_()]/giu;
 const NUMBER_RE = /(?<![\p{L}\d])(\d{1,3})(?!\d)/gu;
 const LETTER_RE = /(?<![\p{L}\d])([A-Da-d])(?![\p{L}\d])/gu;
 
@@ -23,8 +26,12 @@ export function isAnswerKeyStart(text: string): boolean {
   if (KEY_HEADING_RE.test(t) || KEY_LINE_RE.test(t)) return true;
   // Dòng mở đầu bằng chữ cái phương án ("A. 1  B. 2  C. 4  D. 9") là các phương án, không phải bảng đáp án.
   if (/^[A-D](?:[.):]|\s)/u.test(t)) return false;
-  return [...t.matchAll(PAIR_RE)].length >= 3;
+  // Ít nhất 3 cặp số–chữ và dòng gần như chỉ có các cặp đó (câu hỏi có "1 B 2 C 3 D" lẫn trong chữ thì không tính).
+  const pairs = [...t.matchAll(PAIR_RE)];
+  return pairs.length >= 3 && t.replace(PAIR_RE, "").replace(KEY_FILLER_RE, "") === "";
 }
+
+const letterOf = (m: RegExpMatchArray) => (m[2] ?? m[3]).toUpperCase() as Letter;
 
 /**
  * Đọc bảng đáp án (các đoạn sau tiêu đề). Nhận "1.B 2-C 3D", bảng dọc (ô số rồi ô chữ),
@@ -41,6 +48,6 @@ export function parseAnswerKey(paras: readonly DocParagraph[]): Map<number, Lett
     numbers.forEach((n, i) => key.set(n, letters[i]));
     return key;
   }
-  for (const m of pairs) key.set(Number(m[1]), m[2].toUpperCase() as Letter);
+  for (const m of pairs) key.set(Number(m[1]), letterOf(m));
   return key;
 }

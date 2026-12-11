@@ -102,3 +102,18 @@ describe("flagLevel", () => {
     for (const [flag, level] of Object.entries(expected)) expect(flagLevel(flag as DocFlag)).toBe(level);
   });
 });
+
+describe("parseDocumentXml với file cố ý gây chậm", () => {
+  // Thẻ mở không có thẻ đóng: biểu thức chính quy lười quét lại tới cuối chuỗi ở mỗi vị trí → thời gian bình phương.
+  it.each([
+    ["<w:p> không đóng", "<w:p>".repeat(60_000)],
+    ["<w:p><w:r> không đóng", "<w:p><w:r>".repeat(40_000)],
+    ["run có <w:t> không đóng", `<w:p><w:r>${"<w:t>x".repeat(60_000)}</w:r></w:p>`],
+    ["công thức không đóng", `<w:p>${"<m:oMath ".repeat(60_000)}</w:p>`],
+    ["thẻ mở thiếu dấu >", `<w:p>${"<w:r ".repeat(60_000)}</w:p>`],
+  ])("%s: đọc xong nhanh (thời gian tuyến tính)", (_, xml) => {
+    const t = performance.now();
+    parseDocumentXml(doc(xml));
+    expect(performance.now() - t).toBeLessThan(300);
+  });
+});

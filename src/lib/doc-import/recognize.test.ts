@@ -203,3 +203,18 @@ describe("recognizeQuestions", () => {
     ]);
   });
 });
+
+describe("đề Toán có hệ số nhân a", () => {
+  const block = (n: number, stem: string) => [p(`Câu ${n}: ${stem}`), hl("A. x"), p("B. y"), p("C. z"), p("D. t")];
+  it("câu có 2a, 3a, 4a vẫn được đọc, không làm mất câu sau", () => {
+    const r = recognizeQuestions([
+      ...block(1, "Hỏi?"),
+      p("Câu 2: Cho hình chóp có đáy là hình chữ nhật,"),
+      p("AB = 2a, AD = 3a, SA = 4a. Tính thể tích."),
+      hl("A. x"), p("B. y"), p("C. z"), p("D. t"),
+      ...block(3, "Hỏi ba?"),
+    ]);
+    expect(r.questions.map((q) => [q.number, q.answer, q.flags])).toEqual([[1, "A", []], [2, "A", []], [3, "A", []]]);
+    expect(recognizeQuestions(block(1, "AB = 2a, AD = 3a, SA = 4a")).questions).toHaveLength(1);
+  });
+});
