@@ -218,3 +218,41 @@ describe("đề Toán có hệ số nhân a", () => {
     expect(recognizeQuestions(block(1, "AB = 2a, AD = 3a, SA = 4a")).questions).toHaveLength(1);
   });
 });
+
+describe("chữ thừa ở cuối đề và chân trang không dính vào phương án", () => {
+  const q1 = [p("Câu 1 Một?"), p("A a"), p("B b"), p("C c"), p("D d")];
+  it("dòng HẾT và lời dặn thí sinh", () => {
+    const r = recognizeQuestions([...q1, p("Đáp án: B"), p("----- HẾT -----"), p("Thí sinh không được sử dụng tài liệu. Cán bộ coi thi không giải thích gì thêm.")]);
+    expect(r.questions[0].options?.D).toBe("d");
+    expect(r.questions[0].answer).toBe("B");
+  });
+  it("chân trang PDF ở giữa phương án bị ngắt trang", () => {
+    const r = recognizeQuestions([p("Câu 1 Một?"), p("A a"), p("B b"), p("C phần đầu"), p("Trang 1/2 - Mã đề 101"), p("phần sau"), hl("D d")]);
+    expect(r.questions[0].options?.C).toBe("phần đầu phần sau");
+    expect(r.questions[0].answer).toBe("D");
+  });
+  it("tiêu đề 'ĐÁP ÁN VÀ HƯỚNG DẪN GIẢI' mở đầu bảng đáp án", () => {
+    const r = recognizeQuestions([...q1, p("ĐÁP ÁN VÀ HƯỚNG DẪN GIẢI"), p("1.C"), p("Lời giải: vì c đúng.")]);
+    expect(r.questions[0].options?.D).toBe("d");
+    expect(r.questions[0].answer).toBe("C");
+  });
+  it("'Lời giải chi tiết' cũng là phần cuối đề", () => {
+    const r = recognizeQuestions([...q1, p("Đáp án: A"), p("Lời giải chi tiết"), p("Câu 1. Vì a đúng nên chọn A.")]);
+    expect(r.questions).toHaveLength(1);
+    expect(r.questions[0].options?.D).toBe("d");
+  });
+  it("bảng đáp án ngang có ô 'Câu' đầu hàng, không có tiêu đề", () => {
+    const r = recognizeQuestions([...q1, p("Câu"), p("1"), p("Đáp án"), p("C")]);
+    expect(r.questions[0].options?.D).toBe("d");
+    expect(r.questions[0].answer).toBe("C");
+  });
+});
+
+describe("câu quá dài", () => {
+  it("phương án hoặc nội dung quá giới hạn → cờ chặn too_long", () => {
+    const q = recognizeQuestions([p("Câu 1 Hỏi?"), hl("A " + "x".repeat(1001)), p("B y"), p("C z"), p("D t")]).questions[0];
+    expect(q.flags).toContain("too_long");
+    const q2 = recognizeQuestions([p("Câu 1 " + "y".repeat(5001)), hl("A x"), p("B y"), p("C z"), p("D t")]).questions[0];
+    expect(q2.flags).toContain("too_long");
+  });
+});

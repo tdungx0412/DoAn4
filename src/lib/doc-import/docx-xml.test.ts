@@ -86,12 +86,13 @@ describe("parseDocumentXml", () => {
 });
 
 describe("flagLevel", () => {
-  it("phân loại đủ 10 cờ", () => {
+  it("phân loại đủ các cờ", () => {
     const expected: Record<DocFlag, string> = {
       no_answer: "red",
       answer_conflict: "red",
       missing_options: "block",
       unsupported_type: "block",
+      too_long: "block",
       layout_fixed: "yellow",
       has_math: "yellow",
       has_image: "yellow",

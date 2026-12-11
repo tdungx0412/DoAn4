@@ -98,7 +98,18 @@ export async function confirmDocImport(ownerId: string, input: ConfirmInput): Pr
     // Chỉ số lượng câu có thông báo riêng; mọi lỗi khác là dữ liệu bị sửa ngoài giao diện.
     const issue = parsedInput.error.issues[0];
     const aboutCount = issue?.path.length === 1 && issue.path[0] === "items";
-    return { ok: false, message: aboutCount ? issue.message : "Dữ liệu gửi lên không hợp lệ. Hãy đọc lại file." };
+    if (aboutCount) return { ok: false, message: issue.message };
+    // Lỗi ở một câu cụ thể (ví dụ chữ quá dài): báo số câu để giáo viên biết bỏ chọn câu nào.
+    const index = issue?.path[0] === "items" ? issue.path[1] : undefined;
+    const raw = typeof index === "number" && Array.isArray(input?.items) ? (input.items[index] as { number?: unknown } | undefined) : undefined;
+    if (raw && typeof raw.number === "number") {
+      return {
+        ok: false,
+        message: "Có câu chưa hợp lệ, chưa lưu câu nào.",
+        errors: [{ number: raw.number, messages: ["Câu này quá dài hoặc dữ liệu không hợp lệ. Hãy bỏ chọn câu này hoặc sửa trong file."] }],
+      };
+    }
+    return { ok: false, message: "Dữ liệu gửi lên không hợp lệ. Hãy đọc lại file." };
   }
   const { subjectId, createExam, items } = parsedInput.data;
 

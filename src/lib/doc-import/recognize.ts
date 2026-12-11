@@ -2,6 +2,7 @@
 // Không đoán đáp án: không có nguồn nào thì gắn cờ no_answer, các nguồn khác nhau thì answer_conflict.
 import { MAX_IMPORT_ROWS } from "@/lib/question-import";
 import { isAnswerKeyStart, parseAnswerKey, parseInlineAnswer } from "./answer-key";
+import { escapeDollar } from "./to-rows";
 import { LETTERS, type DocFlag, type DocParagraph, type DocRun, type Letter, type ParsedDocQuestion, type RunMarks } from "./types";
 
 export type RecognizeResult = { questions: ParsedDocQuestion[]; warnings: string[] };
@@ -11,6 +12,14 @@ const SECTION_RE = /^phần\s+(?:[IVX]+|\d+)(?:[.:\s]|$)/iu;
 /** Phương án: chữ cái, (chữ thường thừa + "." như "Ba." của file chuyển từ PDF), rồi dấu hoặc khoảng trắng. */
 const OPTION_RE = /^([A-D])(?:([a-f])\.\s*|[.):]\s*|\s+|$)(.*)$/u;
 const LOWER_ITEM_RE = /^[a-d][.)]/u;
+/** Dòng kết thúc đề ("--- HẾT ---", lời dặn thí sinh): các dòng sau đó không thuộc câu nào. */
+const END_RE = /^[-–—_*=.\s]*hết[-–—_*=.!\s]*$|^\(?\s*(?:thí\s*sinh\s+không\s+được|cán\s*bộ\s+coi\s+thi)/iu;
+/** Chân trang/đầu trang của PDF ("Trang 1/2 - Mã đề 101"): bỏ qua, không làm đứt câu đang đọc. */
+const PAGE_PART = String.raw`(?:trang\s*\d+(?:\s*\/\s*\d+)?|mã\s*đề(?:\s*thi)?\s*:?\s*\d+)`;
+const PAGE_RE = new RegExp(`^${PAGE_PART}(?:[\\s\\-–|,]+${PAGE_PART})*$`, "iu");
+// Giới hạn độ dài giống bộ kiểm tra câu hỏi (question-schemas): nội dung 5000, mỗi phương án 1000 ký tự.
+const MAX_CONTENT = 5000;
+const MAX_OPTION = 1000;
 
 type Item = { parts: string[]; paras: DocParagraph[] };
 type Block = { number: number; head: DocParagraph; headRest: string; lines: DocParagraph[] };
@@ -20,6 +29,7 @@ const FLAG_ORDER: DocFlag[] = [
   "answer_conflict",
   "missing_options",
   "unsupported_type",
+  "too_long",
   "layout_fixed",
   "has_math",
   "has_image",
@@ -138,6 +148,9 @@ function analyze(block: Block, key: Map<number, Letter>): ParsedDocQuestion {
     const sources = new Set<Letter>([...inline, ...formatAnswers(options)]);
     const fromKey = key.get(block.number);
     if (fromKey) sources.add(fromKey);
+    if (escapeDollar(contentText).length > MAX_CONTENT || LETTERS.some((l) => escapeDollar(finalOptions![l]).length > MAX_OPTION)) {
+      flags.add("too_long");
+    }
     if (sources.size === 1) answer = [...sources][0];
     else flags.add(sources.size === 0 ? "no_answer" : "answer_conflict");
   } else {
@@ -167,9 +180,13 @@ export function recognizeQuestions(paras: readonly DocParagraph[]): RecognizeRes
 
   for (const para of paras) {
     const text = para.text.trim();
-    if (!text) continue;
+    if (!text || PAGE_RE.test(text)) continue;
     if (inKey) {
       keyParas.push(para);
+      continue;
+    }
+    if (END_RE.test(text)) {
+      current = null;
       continue;
     }
     if (isAnswerKeyStart(text)) {
