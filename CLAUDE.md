@@ -47,7 +47,7 @@ Tài liệu gốc (đọc trước khi làm chức năng liên quan):
 - Tạo/cập nhật bảng: `npm run db:migrate`
 - Nạp dữ liệu môn học: `npm run db:seed`
 - Chạy script thử có import `src/lib/*` (có `server-only`): `npx tsx --conditions=react-server prisma/_ten.ts`. Khi dọn dữ liệu thử **chỉ xóa theo điều kiện** (ví dụ email đuôi `@t.local`), không bao giờ `deleteMany({})` không lọc và không xóa bảng môn học.
-- Dữ liệu demo bảo vệ: `npm run db:demo` (giáo viên `gv.hoa@demo.local`, học sinh `hs01..hs12@demo.local`, mật khẩu `Demo@12345`, mã lớp `MATH22`) và `npm run db:demo:clear`. Chỉ đụng tới email đuôi `@demo.local`, từ chối chạy khi `NODE_ENV=production`. `db:demo` nạp luôn kho đề luyện tập; nạp/xóa riêng kho đề: `npm run db:practice` / `npm run db:practice:clear` (chỉ đụng `kho.de@demo.local`).
+- Dữ liệu demo bảo vệ: `npm run db:demo` (giáo viên `gv.hoa@demo.local`, học sinh `hs01..hs12@demo.local`, mật khẩu `Demo@12345`, mã lớp `MATH22`) và `npm run db:demo:clear`. Chỉ đụng tới email đuôi `@demo.local`, từ chối chạy khi `NODE_ENV=production`. `db:demo` nạp luôn kho đề luyện tập; nạp/xóa riêng kho đề: `npm run db:practice` / `npm run db:practice:clear` (chỉ đụng `kho.de@demo.local`). **Cả bốn lệnh dừng lại (không xóa gì) nếu học sinh thật (không phải `@demo.local`) đã làm/luyện bài của tài khoản demo** (`guardRealStudentData` trong `practice-seed.ts`, `guardRealStudents` trong `demo.ts`); thêm `-- --force` để vẫn chạy và chấp nhận mất dữ liệu đó.
 - Cần file `.env` (sao chép từ `.env.example`): `DATABASE_URL`, `SESSION_SECRET`.
 
 ## Quy ước

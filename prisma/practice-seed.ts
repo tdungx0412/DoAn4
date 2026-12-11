@@ -2,6 +2,7 @@
  * Nạp / xóa KHO ĐỀ LUYỆN TẬP công khai (dùng chung cho prisma/practice.ts và prisma/demo.ts).
  *
  * AN TOÀN: chỉ tạo và chỉ xóa dữ liệu thuộc đúng tài khoản PRACTICE_OWNER_EMAIL (đuôi @demo.local).
+ * Học sinh THẬT có lượt làm / câu luyện trên kho đề thì từ chối xóa (guardRealStudentData), trừ khi chạy kèm --force.
  * Không đụng bảng môn học. Nội dung câu hỏi ở src/lib/practice-data (đã được test kiểm từng câu).
  */
 import { hashSync } from "bcryptjs";
@@ -17,10 +18,35 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 }
 
+/**
+ * Lượt làm và câu luyện của học sinh THẬT (email không phải @demo.local) trên kho đề. Xóa kho đề sẽ xóa theo các dữ liệu này,
+ * trái với quy tắc "script chỉ đụng tới @demo.local".
+ */
+export async function countRealStudentPracticeData(): Promise<{ attempts: number; practiceAnswers: number }> {
+  const onPractice = { exam: { owner: { email: PRACTICE_OWNER_EMAIL } } };
+  const notDemo = { NOT: { email: { endsWith: "@demo.local" } } };
+  const [attempts, practiceAnswers] = await Promise.all([
+    db.attempt.count({ where: { assignment: onPractice, student: notDemo } }),
+    db.practiceAnswer.count({ where: { assignment: onPractice, student: notDemo } }),
+  ]);
+  return { attempts, practiceAnswers };
+}
+
+/** Dừng (ném lỗi) nếu xóa kho đề sẽ xóa dữ liệu của học sinh thật, trừ khi người chạy chủ động thêm --force. */
+export async function guardRealStudentData(force: boolean): Promise<void> {
+  const { attempts, practiceAnswers } = await countRealStudentPracticeData();
+  if (attempts + practiceAnswers === 0 || force) return;
+  throw new Error(
+    `Dừng lại: kho đề đang có ${attempts} lượt làm và ${practiceAnswers} câu luyện của học sinh thật (không phải @demo.local). ` +
+      "Nạp lại kho đề sẽ XÓA các dữ liệu này. Nếu chắc chắn, chạy lại kèm --force (ví dụ: npm run db:practice -- --force).",
+  );
+}
+
 /** Xóa toàn bộ kho đề (lượt làm của học sinh trên kho đề, bài giao, đề, câu hỏi, tài khoản chủ). */
-export async function clearPractice(): Promise<void> {
+export async function clearPractice(opts: { force?: boolean } = {}): Promise<void> {
   const owner = await db.user.findUnique({ where: { email: PRACTICE_OWNER_EMAIL }, select: { id: true } });
   if (!owner) return;
+  await guardRealStudentData(opts.force ?? false);
   await db.attempt.deleteMany({ where: { assignment: { exam: { ownerId: owner.id } } } });
   await db.assignment.deleteMany({ where: { exam: { ownerId: owner.id } } });
   await db.exam.deleteMany({ where: { ownerId: owner.id } });
@@ -29,8 +55,8 @@ export async function clearPractice(): Promise<void> {
 }
 
 /** Xóa kho đề cũ rồi tạo lại từ đầu: chạy nhiều lần vẫn ra đúng một bộ đề, không trùng. */
-export async function seedPractice(password: string): Promise<{ exams: number; questions: number }> {
-  await clearPractice();
+export async function seedPractice(password: string, opts: { force?: boolean } = {}): Promise<{ exams: number; questions: number }> {
+  await clearPractice(opts);
   const owner = await db.user.create({
     data: { email: PRACTICE_OWNER_EMAIL, name: "Kho đề luyện tập", role: "TEACHER", passwordHash: hashSync(password, 10) },
   });
