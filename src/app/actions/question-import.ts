@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
 import { detectFileKind } from "@/lib/doc-import/detect";
 import { readDocxParagraphs } from "@/lib/doc-import/docx-reader";
+import { MAX_PDF_PAGES, PdfTooManyPagesError, readPdfParagraphs } from "@/lib/doc-import/pdf-reader";
 import { buildDocPreview, confirmDocImport, type ConfirmInput, type ConfirmResult, type DocPreview } from "@/lib/doc-import/import-service";
 import type { DocParagraph } from "@/lib/doc-import/types";
 import { duplicateKey, parseImportRows, type ImportRowError } from "@/lib/question-import";
@@ -165,7 +166,23 @@ export async function readQuestionFileAction(_state: QuestionFileState, formData
       };
     }
   } else {
-    return { kind: "error", message: "Chưa hỗ trợ đọc file PDF." };
+    try {
+      paras = await readPdfParagraphs(bytes);
+    } catch (e) {
+      if (e instanceof PdfTooManyPagesError) {
+        return {
+          kind: "error",
+          message: `File PDF có ${e.pages} trang, nhiều hơn mức cho phép ${MAX_PDF_PAGES} trang. Hãy tách thành nhiều file nhỏ hơn.`,
+        };
+      }
+      return { kind: "error", message: "Không đọc được file PDF (file hỏng hoặc có mật khẩu). Hãy xuất lại file PDF rồi thử lại." };
+    }
+    if (paras.length === 0) {
+      return {
+        kind: "error",
+        message: "File PDF không có chữ (có thể là ảnh chụp hoặc bản scan) nên không đọc được. Hãy dùng file Word hoặc PDF xuất từ Word.",
+      };
+    }
   }
 
   const fileName = file.name.slice(0, 200);
