@@ -38,6 +38,11 @@ describe("readPdfParagraphs", () => {
     await expect(readPdfParagraphs(fixture("de-mau.pdf"), { maxPages: 0 })).rejects.toMatchObject({ code: "TOO_MANY_PAGES" });
   });
 
+  it("đọc quá thời gian cho phép hoặc quá nhiều mảnh chữ → lỗi TOO_SLOW (file PDF cố ý gây chậm)", async () => {
+    await expect(readPdfParagraphs(fixture("de-mau.pdf"), { maxMs: -1 })).rejects.toMatchObject({ code: "TOO_SLOW" });
+    await expect(readPdfParagraphs(fixture("de-mau.pdf"), { maxItems: 5 })).rejects.toMatchObject({ code: "TOO_SLOW" });
+  });
+
   it("không phải PDF → ném lỗi", async () => {
     await expect(readPdfParagraphs(new TextEncoder().encode("không phải pdf"))).rejects.toThrow();
   });

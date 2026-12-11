@@ -22,7 +22,12 @@ const optionRecord = (options: readonly OptionRow[]): Record<Letter, string> => 
 
 /** Khóa trùng của câu đọc được, tính trên chữ đã đổi "$" giống như lúc lưu. */
 const keyOf = (content: string, options: Record<Letter, string>) =>
-  docDuplicateKey(escapeDollar(content), { A: escapeDollar(options.A), B: escapeDollar(options.B), C: escapeDollar(options.C), D: escapeDollar(options.D) });
+  docDuplicateKey(escapeDollar(content), {
+    A: escapeDollar(options.A),
+    B: escapeDollar(options.B),
+    C: escapeDollar(options.C),
+    D: escapeDollar(options.D),
+  });
 
 type BankEntry = { id: string; answer: Letter | null };
 
@@ -143,7 +148,9 @@ export async function confirmDocImport(ownerId: string, input: ConfirmInput): Pr
     if (inBank && inBank.answer !== sent) {
       errors.push({
         number: numberOfRow(v.row),
-        messages: [`Câu này đã có trong ngân hàng với đáp án ${inBank.answer ?? "?"}, khác đáp án ${sent} đang chọn. Muốn đổi đáp án, hãy sửa câu trong ngân hàng câu hỏi.`],
+        messages: [
+          `Câu này đã có trong ngân hàng với đáp án ${inBank.answer ?? "?"}, khác đáp án ${sent} đang chọn. Muốn đổi đáp án, hãy sửa câu trong ngân hàng câu hỏi.`,
+        ],
       });
     }
   });
