@@ -35,6 +35,8 @@ describe("isAnswerKeyStart", () => {
     expect(isAnswerKeyStart("Câu 1 có 3 ý")).toBe(false);
     expect(isAnswerKeyStart("Đáp án: B")).toBe(false);
     expect(isAnswerKeyStart("C Cả A, B và C")).toBe(false);
+    expect(isAnswerKeyStart("A. 1\tB. 2    C. 4   D. 9")).toBe(false);
+    expect(isAnswerKeyStart("A 10 B 20 C 30 D 40")).toBe(false);
   });
 });
 

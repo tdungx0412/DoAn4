@@ -21,6 +21,8 @@ const LETTER_RE = /(?<![\p{L}\d])([A-Da-d])(?![\p{L}\d])/gu;
 export function isAnswerKeyStart(text: string): boolean {
   const t = text.trim();
   if (KEY_HEADING_RE.test(t) || KEY_LINE_RE.test(t)) return true;
+  // Dòng mở đầu bằng chữ cái phương án ("A. 1  B. 2  C. 4  D. 9") là các phương án, không phải bảng đáp án.
+  if (/^[A-D](?:[.):]|\s)/u.test(t)) return false;
   return [...t.matchAll(PAIR_RE)].length >= 3;
 }
 
