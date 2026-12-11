@@ -55,3 +55,11 @@ describe("parseAnswerKey", () => {
     expect(key(["Câu 1: A", "Câu 2: C"])).toEqual({ 1: "A", 2: "C" });
   });
 });
+
+describe("ký hiệu toán học không bị hiểu là bảng đáp án", () => {
+  it("2a, 3a, 4a trong đề hình học", () => {
+    expect(isAnswerKeyStart("Cho hình chóp S.ABCD có AB = 2a, AD = 3a, SA = 4a. Tính thể tích.")).toBe(false);
+    expect(isAnswerKeyStart("Câu 1: Cho AB = 2a, AD = 3a, SA = 4a")).toBe(false);
+    expect(isAnswerKeyStart("1B 2C 3D 4A")).toBe(true);
+  });
+});
