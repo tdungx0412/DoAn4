@@ -9,6 +9,8 @@ export type PracticeExamRow = {
   questionCount: number;
   durationMin: number;
   maxAttempts: number;
+  /** Đề đang mở. Đề tạm đóng chỉ hiện cho học sinh đã từng làm hoặc luyện (để thấy lại kết quả cũ), không cho làm tiếp. */
+  isActive: boolean;
 };
 export type StudentAttemptRow = { assignmentId: string; status: "IN_PROGRESS" | "SUBMITTED"; score: number | null; deadlineAt: Date };
 export type PracticeExamCard = PracticeExamRow & {
@@ -17,7 +19,7 @@ export type PracticeExamCard = PracticeExamRow & {
   bestScore: number | null;
   inProgress: boolean;
   attemptsLeft: number;
-  /** Đã nộp ít nhất một lần: mở chế độ "Luyện từng câu". */
+  /** Đề đang mở và đã nộp ít nhất một lần: mở chế độ "Luyện từng câu". */
   canLearn: boolean;
   /** Tiến độ luyện từng câu; null khi chưa luyện câu nào. */
   learn: { answered: number; correct: number } | null;
@@ -25,6 +27,25 @@ export type PracticeExamCard = PracticeExamRow & {
 export type PracticeTopicGroup = { topic: string; exams: PracticeExamCard[] };
 
 const OTHER_TOPIC = "Khác";
+
+/**
+ * Tiến độ luyện từng câu theo từng đề. Chỉ đếm câu CÒN nằm trong đề: dòng luyện của câu đã bị gỡ khỏi đề (mồ côi)
+ * bị bỏ qua, nếu không "Đã luyện X/40 · đúng Y%" có thể sai hoặc vượt quá số câu.
+ */
+export function countLearnProgress(
+  answers: readonly { assignmentId: string; questionId: string; isCorrect: boolean }[],
+  questionIdsByAssignment: ReadonlyMap<string, ReadonlySet<string>>,
+): Map<string, { answered: number; correct: number }> {
+  const counts = new Map<string, { answered: number; correct: number }>();
+  for (const a of answers) {
+    if (!questionIdsByAssignment.get(a.assignmentId)?.has(a.questionId)) continue;
+    const cur = counts.get(a.assignmentId) ?? { answered: 0, correct: 0 };
+    cur.answered++;
+    if (a.isCorrect) cur.correct++;
+    counts.set(a.assignmentId, cur);
+  }
+  return counts;
+}
 
 /** Môn được chọn: id hợp lệ thì dùng, id lạ hoặc thiếu thì lấy môn đầu, không có môn nào thì null. */
 export function pickSubject(subjectIds: readonly string[], requested: string | undefined): string | null {
@@ -56,7 +77,7 @@ export function buildPracticeCatalog(
       // Chỉ coi là đang làm khi còn hạn (cùng quy tắc isExpired với startAttempt), nếu không nút "Làm tiếp" sẽ sai.
       inProgress: mine.some((a) => a.status === "IN_PROGRESS" && !isExpired(a.deadlineAt, now)),
       attemptsLeft: Math.max(0, e.maxAttempts - mine.length),
-      canLearn: mine.some((a) => a.status === "SUBMITTED"),
+      canLearn: e.isActive && mine.some((a) => a.status === "SUBMITTED"),
       learn: learnCounts.get(e.assignmentId) ?? null,
     };
     const key = e.topic?.trim() || OTHER_TOPIC;

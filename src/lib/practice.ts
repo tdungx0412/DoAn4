@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import {
   buildPracticeCatalog,
   compareSubjectNames,
+  countLearnProgress,
   pickSubject,
   type PracticeExamRow,
   type PracticeTopicGroup,
@@ -26,13 +27,20 @@ export async function getPracticeCatalog(
   requestedSubjectId?: string,
   now: Date = new Date(),
 ): Promise<PracticeCatalog> {
+  // Đề đang mở, cộng đề tạm đóng mà học sinh này đã từng làm hoặc luyện (để vẫn thấy kết quả và tiến độ cũ).
   const rows = await db.assignment.findMany({
-    where: PUBLIC_WHERE,
+    where: {
+      isPublic: true,
+      classId: null,
+      OR: [{ isActive: true }, { attempts: { some: { studentId } } }, { practiceAnswers: { some: { studentId } } }],
+    },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
+      isActive: true,
       durationMin: true,
       maxAttempts: true,
+      examId: true,
       exam: {
         select: {
           subjectId: true,
@@ -53,6 +61,7 @@ export async function getPracticeCatalog(
     questionCount: r.exam._count.questions,
     durationMin: r.durationMin,
     maxAttempts: r.maxAttempts,
+    isActive: r.isActive,
   }));
 
   const bySubject = new Map<string, { id: string; name: string; examCount: number }>();
@@ -73,19 +82,20 @@ export async function getPracticeCatalog(
     where: { studentId, assignmentId: { in: ids } },
     select: { assignmentId: true, status: true, score: true, deadlineAt: true },
   });
-  // Tiến độ luyện từng câu của học sinh (đếm số câu đã trả lời và số câu đúng theo từng đề).
-  const learnRows = await db.practiceAnswer.groupBy({
-    by: ["assignmentId", "isCorrect"],
-    where: { studentId, assignmentId: { in: ids } },
-    _count: { _all: true },
-  });
-  const learnCounts = new Map<string, { answered: number; correct: number }>();
-  for (const r of learnRows) {
-    const cur = learnCounts.get(r.assignmentId) ?? { answered: 0, correct: 0 };
-    cur.answered += r._count._all;
-    if (r.isCorrect) cur.correct += r._count._all;
-    learnCounts.set(r.assignmentId, cur);
+  // Tiến độ luyện từng câu: chỉ đếm câu còn nằm trong đề (countLearnProgress bỏ dòng mồ côi).
+  const examIdOf = new Map(rows.map((r) => [r.id, r.examId]));
+  const [learnRows, examQuestions] = await Promise.all([
+    db.practiceAnswer.findMany({ where: { studentId, assignmentId: { in: ids } }, select: { assignmentId: true, questionId: true, isCorrect: true } }),
+    db.examQuestion.findMany({ where: { examId: { in: ids.map((id) => examIdOf.get(id)!) } }, select: { examId: true, questionId: true } }),
+  ]);
+  const questionsByExam = new Map<string, Set<string>>();
+  for (const q of examQuestions) {
+    const set = questionsByExam.get(q.examId) ?? new Set<string>();
+    set.add(q.questionId);
+    questionsByExam.set(q.examId, set);
   }
+  const questionIdsByAssignment = new Map(ids.map((id) => [id, questionsByExam.get(examIdOf.get(id)!) ?? new Set<string>()]));
+  const learnCounts = countLearnProgress(learnRows, questionIdsByAssignment);
   return { subjects, selectedSubjectId, topics: buildPracticeCatalog(exams, attempts, selectedSubjectId, now, learnCounts) };
 }
 

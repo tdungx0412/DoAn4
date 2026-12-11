@@ -18,6 +18,7 @@ import { gradeAttempt } from "../src/lib/grading";
 import { getAttemptReview, getReviewAccess } from "../src/lib/results";
 import { getLeaderboardForStudent, getLeaderboardForTeacher } from "../src/lib/leaderboard-queries";
 import { answerPracticeQuestion, getLearnSession, resetLearnProgress } from "../src/lib/learn";
+import { getPracticeCatalog } from "../src/lib/practice";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Từ chối chạy: kiểm thử tích hợp không được chạy khi NODE_ENV=production.");
@@ -359,9 +360,21 @@ async function main() {
   check("đề không cho hiện đáp án thì không trả lời được", !(await answerPracticeQuestion(s1.id, A1.id, q1.id, idOf(q1, "B"))).ok);
   await db.assignment.update({ where: { id: A1.id }, data: { showAnswers: "AFTER_SUBMIT" } });
 
+  // Thẻ đề trong kho luyện tập: chỉ đếm câu còn trong đề (bỏ dòng luyện mồ côi).
+  check("s1 luyện câu 1 (chuẩn bị)", (await answerPracticeQuestion(s1.id, A1.id, q1.id, idOf(q1, "B"))).ok);
+  await db.practiceAnswer.create({ data: { studentId: s1.id, assignmentId: A1.id, questionId: qOther.id, isCorrect: true } }); // câu không thuộc đề
+  const cardOf = async (studentId: string) =>
+    (await getPracticeCatalog(studentId, toan.id)).topics.flatMap((t) => t.exams).find((e) => e.assignmentId === A1.id);
+  const activeCard = await cardOf(s1.id);
+  check("thẻ đề không đếm dòng luyện của câu không thuộc đề", activeCard?.learn?.answered === 1 && activeCard.learn.correct === 1, activeCard?.learn);
+
   await db.assignment.update({ where: { id: A1.id }, data: { isActive: false } });
   const closed = await getLearnSession(s1.id, A1.id);
   check("đề bị tắt thì không luyện được", closed.kind === "denied" && closed.reason === "closed");
+  const closedCard = await cardOf(s1.id);
+  check("đề tạm đóng vẫn hiện với học sinh đã làm: không luyện được, vẫn giữ tiến độ", closedCard?.isActive === false && closedCard.canLearn === false && closedCard.learn?.answered === 1, closedCard);
+  check("đề tạm đóng không hiện với học sinh chưa từng làm hay luyện", (await cardOf(s5.id)) === undefined);
+  await resetLearnProgress(s1.id, A1.id);
   await db.assignment.update({ where: { id: A1.id }, data: { isActive: true, isPublic: false } });
   const notPub = await getLearnSession(s1.id, A1.id);
   check("bài giao thường (không công khai) không có chế độ luyện từng câu", notPub.kind === "denied" && notPub.reason === "not_practice");
