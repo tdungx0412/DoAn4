@@ -24,17 +24,20 @@ const optionRecord = (options: readonly OptionRow[]): Record<Letter, string> => 
 const keyOf = (content: string, options: Record<Letter, string>) =>
   docDuplicateKey(escapeDollar(content), { A: escapeDollar(options.A), B: escapeDollar(options.B), C: escapeDollar(options.C), D: escapeDollar(options.D) });
 
-/** Câu chọn 1 đáp án đã có của giáo viên ở môn này: khóa (nội dung + phương án) → id câu cũ nhất. */
-async function bankIndex(ownerId: string, subjectId: string): Promise<Map<string, string>> {
+type BankEntry = { id: string; answer: Letter | null };
+
+/** Câu chọn 1 đáp án đã có của giáo viên ở môn này: khóa (nội dung + phương án) → câu cũ nhất và đáp án của nó. */
+async function bankIndex(ownerId: string, subjectId: string): Promise<Map<string, BankEntry>> {
   const existing = await db.question.findMany({
     where: { authorId: ownerId, subjectId, deletedAt: null, type: "SINGLE_CHOICE" },
-    select: { id: true, content: true, options: { select: { label: true, content: true } } },
+    select: { id: true, content: true, options: { select: { label: true, content: true, isCorrect: true } } },
     orderBy: { createdAt: "asc" },
   });
-  const map = new Map<string, string>();
+  const map = new Map<string, BankEntry>();
   for (const q of existing) {
     const k = docDuplicateKey(q.content, optionRecord(q.options));
-    if (!map.has(k)) map.set(k, q.id);
+    const correct = q.options.find((o) => o.isCorrect)?.label;
+    if (!map.has(k)) map.set(k, { id: q.id, answer: correct && "ABCD".includes(correct) ? (correct as Letter) : null });
   }
   return map;
 }
@@ -47,7 +50,11 @@ export async function buildDocPreview(ownerId: string, subjectId: string, fileNa
   for (const q of questions) {
     if (!q.options) continue;
     const k = keyOf(q.content, q.options);
-    if (bank.has(k)) q.flags.push("duplicate_bank");
+    const inBank = bank.get(k);
+    if (inBank) {
+      q.flags.push("duplicate_bank");
+      q.bankAnswer = inBank.answer;
+    }
     if (seen.has(k)) q.flags.push("duplicate_file");
     seen.add(k);
   }
@@ -116,11 +123,24 @@ export async function confirmDocImport(ownerId: string, input: ConfirmInput): Pr
     if (first === undefined) firstOf.set(k, number);
     else errors.push({ number, messages: [`Trùng với câu ${first} (cùng nội dung và phương án).`] });
   });
+  // Câu đã có trong ngân hàng được dùng lại nguyên vẹn: đáp án gửi lên phải trùng đáp án đã lưu,
+  // nếu không giáo viên tưởng đã sửa đáp án mà đề tạo kèm vẫn dùng đáp án cũ.
+  const bank = await bankIndex(ownerId, subjectId);
+  parsed.valid.forEach((v, i) => {
+    const inBank = bank.get(keys[i]);
+    const sent = v.data.options.find((o) => o.isCorrect)?.label;
+    if (inBank && inBank.answer !== sent) {
+      errors.push({
+        number: numberOfRow(v.row),
+        messages: [`Câu này đã có trong ngân hàng với đáp án ${inBank.answer ?? "?"}, khác đáp án ${sent} đang chọn. Muốn đổi đáp án, hãy sửa câu trong ngân hàng câu hỏi.`],
+      });
+    }
+  });
   if (errors.length > 0) {
+    errors.sort((a, b) => a.number - b.number);
     return { ok: false, message: `Có ${errors.length} câu chưa hợp lệ, chưa lưu câu nào.`, errors: errors.slice(0, MAX_ERRORS_SHOWN) };
   }
 
-  const bank = await bankIndex(ownerId, subjectId);
   const points = createExam ? distributeEvenly(parsed.valid.length, 10) : [];
 
   const result = await db.$transaction(
@@ -130,7 +150,7 @@ export async function confirmDocImport(ownerId: string, input: ConfirmInput): Pr
       for (const [i, { data: q }] of parsed.valid.entries()) {
         const existing = bank.get(keys[i]);
         if (existing) {
-          ids.push(existing);
+          ids.push(existing.id);
           continue;
         }
         const row = await tx.question.create({

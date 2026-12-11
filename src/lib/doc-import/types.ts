@@ -33,6 +33,8 @@ export type ParsedDocQuestion = {
   options: Record<Letter, string> | null;
   answer: Letter | null;
   flags: DocFlag[];
+  /** Chỉ có khi câu đã có trong ngân hàng (cờ duplicate_bank): đáp án của câu đã lưu, câu đó được dùng lại nguyên vẹn. */
+  bankAnswer?: Letter | null;
 };
 
 export type FlagLevel = "red" | "block" | "yellow" | "duplicate";
