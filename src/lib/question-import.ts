@@ -105,7 +105,12 @@ export function duplicateKey(type: string, content: string): string {
  * Kiểm tra toàn bộ các dòng của sheet (dòng đầu là tiêu đề). Không lưu gì cả: trả về các câu hợp lệ và lỗi từng dòng.
  * Số dòng trong kết quả là số dòng trong file Excel (tiêu đề là dòng 1, dữ liệu bắt đầu ở dòng 2).
  */
-export function parseImportRows(rows: readonly (readonly string[])[], subjectId: string): ImportParseResult {
+export function parseImportRows(
+  rows: readonly (readonly string[])[],
+  subjectId: string,
+  /** Nhập từ Word/PDF tự kiểm trùng theo cả phương án nên tắt kiểm trùng theo nội dung ở đây. */
+  { detectDuplicates = true }: { detectDuplicates?: boolean } = {},
+): ImportParseResult {
   if (rows.length === 0) return { ok: false, fatal: "File trống, không thấy dòng nào." };
 
   // Tìm cột theo tên tiêu đề nên giáo viên đổi thứ tự cột vẫn dùng được.
@@ -193,7 +198,7 @@ export function parseImportRows(rows: readonly (readonly string[])[], subjectId:
       }
     }
 
-    if (messages.length === 0 && parsed.ok) {
+    if (detectDuplicates && messages.length === 0 && parsed.ok) {
       const k = duplicateKey(type, parsed.data.content);
       const first = seen.get(k);
       if (first !== undefined) messages.push(`Trùng với câu ở dòng ${first} (cùng dạng và cùng nội dung).`);

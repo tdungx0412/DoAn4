@@ -151,6 +151,11 @@ describe("parseImportRows: lỗi từng dòng", () => {
     if (!r.ok) throw new Error(r.fatal);
     expect(r.errors).toEqual([{ row: 3, messages: ["Trùng với câu ở dòng 2 (cùng dạng và cùng nội dung)."] }]);
   });
+  it("tắt kiểm trùng (nhập Word/PDF tự kiểm theo cả phương án): hai câu cùng nội dung đều hợp lệ", () => {
+    const r = parseImportRows([H, ok, ok], "subj", { detectDuplicates: false });
+    expect(r.ok && r.errors).toEqual([]);
+    expect(r.ok && r.valid.length).toBe(2);
+  });
   it("cùng nội dung nhưng khác dạng thì không phải trùng", () => {
     const r = run(ok, ["TRALOI", "Câu 1?", "", "", "", "", "", "", "5", ""]);
     expect(r.ok && r.errors).toEqual([]);

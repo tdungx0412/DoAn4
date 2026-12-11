@@ -19,6 +19,11 @@ import { getAttemptReview, getReviewAccess } from "../src/lib/results";
 import { getLeaderboardForStudent, getLeaderboardForTeacher } from "../src/lib/leaderboard-queries";
 import { answerPracticeQuestion, getLearnSession, resetLearnProgress } from "../src/lib/learn";
 import { getPracticeCatalog } from "../src/lib/practice";
+import { readFileSync } from "node:fs";
+import { readDocxParagraphs } from "../src/lib/doc-import/docx-reader";
+import { buildDocPreview, confirmDocImport } from "../src/lib/doc-import/import-service";
+import type { ConfirmItem } from "../src/lib/doc-import/to-rows";
+import type { DocParagraph } from "../src/lib/doc-import/types";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Từ chối chạy: kiểm thử tích hợp không được chạy khi NODE_ENV=production.");
@@ -385,6 +390,59 @@ async function main() {
   await db.attempt.create({ data: { assignmentId: AE.id, studentId: s1.id, deadlineAt: new Date(), submittedAt: new Date(), status: "SUBMITTED", score: 0 } });
   const emptySess = await getLearnSession(s1.id, AE.id);
   check("đề không có câu nào: báo, không mở phiên luyện rỗng", emptySess.kind === "denied" && emptySess.reason === "empty", emptySess);
+
+  console.log("== 13. Nhập câu hỏi từ Word (xem trước, xác nhận, dùng lại câu trùng, tạo đề)");
+  const docParas = await readDocxParagraphs(new Uint8Array(readFileSync("src/lib/doc-import/__fixtures__/150cauhoiTN.docx")));
+  const pv1 = await buildDocPreview(t1.id, toan.id, "150cauhoiTN.docx", docParas);
+  check("xem trước đọc đủ 150 câu, chưa câu nào trùng ngân hàng", pv1.questions.length === 150 && pv1.questions.every((q) => !q.flags.includes("duplicate_bank")), pv1.warnings);
+  const docItems: ConfirmItem[] = pv1.questions.map((q) => ({ number: q.number, content: q.content, options: q.options!, answer: q.answer! }));
+  const countQ = (authorId: string) => db.question.count({ where: { authorId, deletedAt: null } });
+  const t1Before = await countQ(t1.id);
+  const dr1 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "150cauhoiTN.docx", createExam: true, examTitle: "Đề nhập từ Word", items: docItems });
+  check("xác nhận: tạo 150 câu mới và một đề", dr1.ok && dr1.created === 150 && dr1.reused === 0 && dr1.examId !== null, dr1);
+  if (dr1.ok && dr1.examId) {
+    const deq = await db.examQuestion.findMany({ where: { examId: dr1.examId }, orderBy: { position: "asc" }, include: { question: { include: { options: true } } } });
+    const sum = Math.round(deq.reduce((s, x) => s + x.points, 0) * 1000) / 1000;
+    check("đề có 150 câu, tổng 10 điểm, đúng thứ tự", deq.length === 150 && sum === 10 && deq[0].question.content === docItems[0].content, { n: deq.length, sum });
+    const ans = deq.map((x) => x.question.options.find((o) => o.isCorrect)?.label).join("");
+    check("đáp án lưu đúng như xem trước", ans === docItems.map((i) => i.answer).join(""));
+    const exam13 = await db.exam.findUnique({ where: { id: dr1.examId } });
+    check("đề thuộc giáo viên, đúng môn và tên", exam13?.ownerId === t1.id && exam13.subjectId === toan.id && exam13.title === "Đề nhập từ Word");
+  }
+  const dr2 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "150cauhoiTN.docx", createExam: false, examTitle: "", items: docItems });
+  check("nhập lại cùng file: không tạo câu mới, dùng lại 150 câu", dr2.ok && dr2.created === 0 && dr2.reused === 150 && dr2.examId === null, dr2);
+  check("số câu của giáo viên chỉ tăng 150", (await countQ(t1.id)) === t1Before + 150);
+  const pv2 = await buildDocPreview(t1.id, toan.id, "150cauhoiTN.docx", docParas);
+  check("xem trước lần hai: mọi câu đánh dấu đã có trong ngân hàng", pv2.questions.every((q) => q.flags.includes("duplicate_bank")));
+  const dr3 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: true, examTitle: "Đề dùng lại", items: docItems.slice(0, 4) });
+  if (dr3.ok && dr3.examId) {
+    const deq3 = await db.examQuestion.findMany({ where: { examId: dr3.examId }, include: { question: true } });
+    check("đề tạo từ câu đã có dùng lại đúng câu của giáo viên", dr3.created === 0 && dr3.reused === 4 && deq3.length === 4 && deq3.every((x) => x.question.authorId === t1.id));
+  } else check("đề tạo từ câu đã có", false, dr3);
+
+  const mkPara = (text: string, highlight: string | null = null): DocParagraph => ({ text, runs: [{ text, marks: { bold: false, underline: false, color: null, highlight, shading: null } }], hasMath: false, hasImage: false });
+  const twin = [1, 2].flatMap((n) => [mkPara(`Câu ${n} Câu hỏi giống hệt nhau trong file?`), mkPara("A x", "yellow"), mkPara("B y"), mkPara("C z"), mkPara("D t")]);
+  const pvTwin = await buildDocPreview(t1.id, toan.id, "twin.docx", twin);
+  check("câu trùng trong file: câu sau có cờ duplicate_file, câu đầu không", !pvTwin.questions[0].flags.includes("duplicate_file") && pvTwin.questions[1].flags.includes("duplicate_file"), pvTwin.questions.map((q) => q.flags));
+
+  const t2Before = await countQ(t2.id);
+  const dr4 = await confirmDocImport(t2.id, { subjectId: toan.id, fileName: "150cauhoiTN.docx", createExam: false, examTitle: "", items: docItems });
+  check("giáo viên khác nhập cùng file: tạo câu của riêng mình", dr4.ok && dr4.created === 150 && dr4.reused === 0 && (await countQ(t2.id)) === t2Before + 150, dr4);
+
+  const t1Mid = await countQ(t1.id);
+  const fresh = (n: number): ConfirmItem => ({ number: n, content: `Câu mới hoàn toàn số ${n}?`, options: { A: "1", B: "2", C: "3", D: "4" }, answer: "A" });
+  const badItems = [fresh(1), { ...fresh(2), options: { A: "1", B: "", C: "3", D: "4" } }];
+  const dr5 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: false, examTitle: "", items: badItems });
+  check("có câu sai: không lưu câu nào, báo đúng số câu", !dr5.ok && (dr5.errors ?? []).some((e) => e.number === 2) && (await countQ(t1.id)) === t1Mid, dr5);
+  const dr6 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: false, examTitle: "", items: [{ ...fresh(1), answer: "E" as never }] });
+  check("đáp án ngoài A–D bị từ chối", !dr6.ok && (await countQ(t1.id)) === t1Mid, dr6);
+  const dr7 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: true, examTitle: "x", items: [fresh(3)] });
+  check("tên đề quá ngắn bị từ chối, không lưu câu", !dr7.ok && (await countQ(t1.id)) === t1Mid, dr7);
+  const dr8 = await confirmDocImport(t1.id, { subjectId: "khong-co-mon", fileName: "x.docx", createExam: false, examTitle: "", items: [fresh(4)] });
+  check("môn không tồn tại bị từ chối", !dr8.ok, dr8);
+  const dr9 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: false, examTitle: "", items: [fresh(5), { ...fresh(5), number: 9 }] });
+  check("gửi lên hai câu trùng hệt (nội dung và phương án): từ chối, báo câu sau", !dr9.ok && dr9.errors?.[0]?.number === 9 && (await countQ(t1.id)) === t1Mid, dr9);
+  check("câu 14 và 83 của file mẫu cùng lời dẫn, khác phương án: không bị coi là trùng", pv1.questions[82].flags.length === 0 && pv1.questions[82].answer === "C");
 
   console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
   if (fail > 0) process.exitCode = 1;
