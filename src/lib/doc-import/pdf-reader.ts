@@ -10,6 +10,17 @@ export class PdfTooManyPagesError extends Error {
   }
 }
 
+/** Đọc quá lâu hoặc quá nhiều mảnh chữ (file PDF cố ý gây chậm): dừng để không chiếm máy chủ. */
+export class PdfTooSlowError extends Error {
+  readonly code = "TOO_SLOW";
+  constructor() {
+    super("TOO_SLOW");
+  }
+}
+
+export const MAX_PDF_MS = 20_000;
+export const MAX_PDF_ITEMS = 200_000;
+
 const NO_MARKS = { bold: false, underline: false, color: null, highlight: null, shading: null };
 
 /**
@@ -17,25 +28,33 @@ const NO_MARKS = { bold: false, underline: false, color: null, highlight: null, 
  * nên đáp án chỉ lấy từ dòng "Đáp án: X" hoặc bảng đáp án). Các mảnh chữ cùng độ cao (y) gộp thành một dòng, xếp trái sang phải.
  * PDF ảnh scan không có chữ → mảng rỗng. Bản pdf.js đóng gói trong unpdf không dùng eval/new Function (đã kiểm tra), nên file PDF không chạy được mã.
  */
-export async function readPdfParagraphs(bytes: Uint8Array, { maxPages = MAX_PDF_PAGES }: { maxPages?: number } = {}): Promise<DocParagraph[]> {
+export async function readPdfParagraphs(
+  bytes: Uint8Array,
+  { maxPages = MAX_PDF_PAGES, maxMs = MAX_PDF_MS, maxItems = MAX_PDF_ITEMS }: { maxPages?: number; maxMs?: number; maxItems?: number } = {},
+): Promise<DocParagraph[]> {
+  const deadline = Date.now() + maxMs;
   // pdf.js có thể chiếm (detach) bộ đệm truyền vào: đưa bản sao.
   const pdf = await getDocumentProxy(bytes.slice());
   try {
     if (pdf.numPages > maxPages) throw new PdfTooManyPagesError(pdf.numPages);
-    const { items } = await extractTextItems(pdf);
     const out: DocParagraph[] = [];
-    for (const pageItems of items) {
-      // Gom theo dòng: hai mảnh lệch nhau dưới nửa cỡ chữ coi là cùng dòng.
+    let itemCount = 0;
+    // Đọc từng trang để kiểm tra thời gian giữa các trang.
+    for (let page = 1; page <= pdf.numPages; page++) {
+      if (Date.now() > deadline) throw new PdfTooSlowError();
+      const pageItems = (await extractTextItems(pdf, { pages: [page] })).items[0] ?? [];
+      itemCount += pageItems.length;
+      if (itemCount > maxItems) throw new PdfTooSlowError();
+      // Gom theo dòng: xếp theo y (gốc toạ độ PDF ở dưới cùng: y lớn là dòng trên), mảnh lệch dưới nửa cỡ chữ so với dòng đang gom là cùng dòng.
+      const sorted = pageItems.filter((it) => it.str.trim()).sort((a, b) => b.y - a.y);
       const lines: { y: number; size: number; parts: { x: number; end: number; str: string }[] }[] = [];
-      for (const it of pageItems) {
-        if (!it.str.trim()) continue;
+      for (const it of sorted) {
         const size = it.fontSize || it.height || 10;
-        const line = lines.find((l) => Math.abs(l.y - it.y) < Math.max(l.size, size) / 2);
+        const line = lines.at(-1);
         const part = { x: it.x, end: it.x + it.width, str: it.str };
-        if (line) line.parts.push(part);
+        if (line && Math.abs(line.y - it.y) < Math.max(line.size, size) / 2) line.parts.push(part);
         else lines.push({ y: it.y, size, parts: [part] });
       }
-      lines.sort((a, b) => b.y - a.y); // gốc toạ độ PDF ở dưới cùng: y lớn là dòng trên
       for (const line of lines) {
         line.parts.sort((a, b) => a.x - b.x);
         let text = "";

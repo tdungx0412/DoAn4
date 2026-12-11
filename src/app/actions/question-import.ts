@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
 import { detectFileKind } from "@/lib/doc-import/detect";
 import { readDocxParagraphs } from "@/lib/doc-import/docx-reader";
-import { MAX_PDF_PAGES, PdfTooManyPagesError, readPdfParagraphs } from "@/lib/doc-import/pdf-reader";
+import { MAX_PDF_PAGES, PdfTooManyPagesError, PdfTooSlowError, readPdfParagraphs } from "@/lib/doc-import/pdf-reader";
 import { buildDocPreview, confirmDocImport, type ConfirmInput, type ConfirmResult, type DocPreview } from "@/lib/doc-import/import-service";
 import type { DocParagraph } from "@/lib/doc-import/types";
 import { duplicateKey, parseImportRows, type ImportRowError } from "@/lib/question-import";
@@ -169,6 +169,9 @@ export async function readQuestionFileAction(_state: QuestionFileState, formData
     try {
       paras = await readPdfParagraphs(bytes);
     } catch (e) {
+      if (e instanceof PdfTooSlowError) {
+        return { kind: "error", message: "File PDF quá phức tạp, đọc quá lâu. Hãy dùng file Word hoặc tách PDF thành nhiều file nhỏ hơn." };
+      }
       if (e instanceof PdfTooManyPagesError) {
         return {
           kind: "error",
