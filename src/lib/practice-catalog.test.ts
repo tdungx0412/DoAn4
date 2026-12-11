@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPracticeCatalog, compareSubjectNames, pickSubject, type PracticeExamRow, type StudentAttemptRow } from "./practice-catalog";
+import { buildPracticeCatalog, compareSubjectNames, countLearnProgress, pickSubject, type PracticeExamRow, type StudentAttemptRow } from "./practice-catalog";
 
 const exam = (over: Partial<PracticeExamRow> = {}): PracticeExamRow => ({
   assignmentId: "a1",
@@ -9,7 +9,41 @@ const exam = (over: Partial<PracticeExamRow> = {}): PracticeExamRow => ({
   questionCount: 40,
   durationMin: 90,
   maxAttempts: 20,
+  isActive: true,
   ...over,
+});
+
+describe("countLearnProgress", () => {
+  const inExam = new Map([
+    ["a1", new Set(["q1", "q2", "q3"])],
+    ["a2", new Set(["q9"])],
+  ]);
+  it("đếm số câu đã luyện và số câu đúng theo từng đề", () => {
+    const counts = countLearnProgress(
+      [
+        { assignmentId: "a1", questionId: "q1", isCorrect: true },
+        { assignmentId: "a1", questionId: "q2", isCorrect: false },
+        { assignmentId: "a2", questionId: "q9", isCorrect: true },
+      ],
+      inExam,
+    );
+    expect(counts.get("a1")).toEqual({ answered: 2, correct: 1 });
+    expect(counts.get("a2")).toEqual({ answered: 1, correct: 1 });
+  });
+  it("bỏ qua câu đã bị gỡ khỏi đề (dòng luyện mồ côi)", () => {
+    const counts = countLearnProgress(
+      [
+        { assignmentId: "a1", questionId: "q1", isCorrect: true },
+        { assignmentId: "a1", questionId: "da-go", isCorrect: true },
+      ],
+      inExam,
+    );
+    expect(counts.get("a1")).toEqual({ answered: 1, correct: 1 });
+  });
+  it("đề không còn câu nào khớp thì không có tiến độ", () => {
+    const counts = countLearnProgress([{ assignmentId: "a3", questionId: "q1", isCorrect: true }], inExam);
+    expect(counts.has("a3")).toBe(false);
+  });
 });
 
 describe("pickSubject", () => {
@@ -31,6 +65,12 @@ describe("buildPracticeCatalog", () => {
     const inProgress: StudentAttemptRow = { assignmentId: "a1", status: "IN_PROGRESS", score: null, deadlineAt: LATER };
     expect(buildPracticeCatalog([exam()], [], "toan", NOW)[0].exams[0].canLearn).toBe(false);
     expect(buildPracticeCatalog([exam()], [inProgress], "toan", NOW)[0].exams[0].canLearn).toBe(false);
+  });
+
+  it("đề tạm đóng: không luyện được nhưng vẫn giữ tiến độ luyện", () => {
+    const counts = new Map([["a1", { answered: 5, correct: 4 }]]);
+    const card = buildPracticeCatalog([exam({ isActive: false })], [sub(7)], "toan", NOW, counts)[0].exams[0];
+    expect(card).toMatchObject({ isActive: false, canLearn: false, learn: { answered: 5, correct: 4 }, bestScore: 7 });
   });
 
   it("đã nộp thì canLearn true", () => {

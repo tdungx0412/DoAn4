@@ -53,7 +53,10 @@ export default async function PracticePage({ searchParams }: PageProps<"/student
                 <ul className="grid gap-4 sm:grid-cols-2">
                   {group.exams.map((e) => (
                     <li key={e.assignmentId} className={`${card} flex flex-col gap-3`}>
-                      <h3 className="font-semibold">{e.title}</h3>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h3 className="font-semibold">{e.title}</h3>
+                        {!e.isActive && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">Đang tạm đóng</span>}
+                      </div>
                       <p className="text-sm text-slate-600">
                         {e.questionCount} câu · {e.durationMin} phút
                       </p>
@@ -73,27 +76,31 @@ export default async function PracticePage({ searchParams }: PageProps<"/student
                       </p>
                       <div className="mt-auto">
                         {e.inProgress ? (
+                          // Đóng thủ công không cắt ngang lượt đang làm dở (giống bài giao thường).
                           <StartAttemptForm assignmentId={e.assignmentId} label="Làm tiếp" />
+                        ) : !e.isActive ? (
+                          <p className="text-sm text-slate-600">Đề đang tạm đóng, chưa làm hay luyện thêm được.</p>
                         ) : e.attemptsLeft > 0 ? (
                           <StartAttemptForm assignmentId={e.assignmentId} label={e.attemptsUsed > 0 ? "Làm lại" : "Làm bài"} />
                         ) : (
                           <p className="text-sm text-slate-600">Đã hết lượt làm đề này.</p>
                         )}
                       </div>
-                      {e.canLearn ? (
+                      {e.canLearn || e.learn ? (
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3">
-                          <Link href={`/student/practice/${e.assignmentId}/learn`} className={btnSecondary}>
-                            {e.learn && e.learn.answered < e.questionCount ? "Luyện tiếp" : "Luyện từng câu"}
-                          </Link>
+                          {e.canLearn && (
+                            <Link href={`/student/practice/${e.assignmentId}/learn`} className={btnSecondary}>
+                              {e.learn && e.learn.answered < e.questionCount ? "Luyện tiếp" : "Luyện từng câu"}
+                            </Link>
+                          )}
                           {e.learn && (
                             <span className="text-sm text-slate-600">
-                              Đã luyện {Math.min(e.learn.answered, e.questionCount)}/{e.questionCount} · đúng{" "}
-                              {Math.round((e.learn.correct / e.learn.answered) * 100)}%
+                              Đã luyện {e.learn.answered}/{e.questionCount} · đúng {Math.round((e.learn.correct / e.learn.answered) * 100)}%
                             </span>
                           )}
                         </div>
                       ) : (
-                        <p className="text-xs text-slate-500">Làm bài một lần để mở chế độ luyện từng câu.</p>
+                        e.isActive && <p className="text-xs text-slate-500">Làm bài một lần để mở chế độ luyện từng câu.</p>
                       )}
                     </li>
                   ))}
