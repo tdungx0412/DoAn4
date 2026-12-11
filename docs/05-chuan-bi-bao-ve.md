@@ -23,7 +23,7 @@ Làm từ chiều hôm trước, lặp lại lần cuối sáng hôm đó.
 
 - [ ] MySQL đang chạy (Windows: `services.msc` → dịch vụ `MySQL80` ở trạng thái Running).
 - [ ] File `.env` có `DATABASE_URL` đúng mật khẩu, có `?allowPublicKeyRetrieval=true` ở cuối, và `SESSION_SECRET` dài.
-- [ ] `npm run db:demo` để đưa dữ liệu demo về trạng thái ban đầu (xóa mọi thay đổi do lần thử trước, kể cả mật khẩu).
+- [ ] `npm run db:demo` để đưa dữ liệu demo về trạng thái ban đầu (xóa mọi thay đổi do lần thử trước, kể cả mật khẩu). Nếu lệnh báo "Dừng lại: … học sinh thật" thì xem mục 4.
 - [ ] `npm run build` rồi `npm start`, mở `/api/health` thấy `ok`.
 - [ ] Đăng nhập `hs01@demo.local`, mở mục *Luyện tập*: thấy đủ 9 môn, làm thử một đề, nộp xong xem được đáp án, lời giải và bảng xếp hạng (đề Toán "Ứng dụng đạo hàm…" đã có 6 bạn); bấm **Luyện tiếp** ở đề đó: mở ở câu 11, đã đúng 8/10.
 - [ ] Đăng nhập thử đủ 3 vai trò: `gv.hoa@demo.local`, `hs10@demo.local`, `hs01@demo.local` (mật khẩu `Demo@12345`).
@@ -58,6 +58,7 @@ Với dữ liệu demo thì không cần sao lưu: `npm run db:demo` tạo lại
 | "Port 3000 is already in use" | Còn một máy chủ cũ đang chạy. `netstat -ano \| findstr :3000` rồi `taskkill /PID <số> /F` |
 | Đăng nhập không được dù đúng mật khẩu | Bạn đang mở bằng địa chỉ mạng (mục 1), hoặc bị giới hạn số lần thử (đợi 15 phút hoặc khởi động lại máy chủ) |
 | Quên mật khẩu tài khoản demo | `npm run db:demo` đặt lại về `Demo@12345` |
+| `db:demo` / `db:practice` báo "Dừng lại: … lượt làm … của học sinh thật" | Có tài khoản không phải `@demo.local` (thường là tài khoản bạn tự tạo để thử) đã làm bài của giáo viên demo hoặc kho đề. Lệnh dừng để không xóa nhầm. Nếu các lượt đó không cần giữ: `npm run db:demo -- --force` (hoặc `npm run db:practice -- --force`) |
 | Trang trắng hoặc lỗi lạ sau khi sửa mã | Xóa thư mục `.next` rồi `npm run build` lại |
 | Đồng hồ làm bài hiện `--:--` mãi | Trang chưa nạp xong JavaScript: tải lại trang |
 

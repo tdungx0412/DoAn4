@@ -6,7 +6,8 @@
  *
  * AN TOÀN:
  *  - Chỉ tạo và chỉ xóa dữ liệu thuộc tài khoản có email đuôi @demo.local (chạy lại nhiều lần được).
- *  - Không đụng tới dữ liệu thật và bảng môn học.
+ *  - Không đụng tới dữ liệu thật và bảng môn học. Nếu học sinh thật đã làm bài của tài khoản demo (ví dụ ETAP44, kho đề)
+ *    thì DỪNG, không xóa gì; thêm --force để vẫn chạy (npm run db:demo -- --force), dữ liệu của các bạn đó sẽ mất.
  *  - Từ chối chạy khi NODE_ENV=production.
  *  - Mật khẩu demo là giá trị cố định, CHỈ dùng trên máy của bạn, không bao giờ dùng trên trang thật.
  */
@@ -25,9 +26,31 @@ if (process.env.NODE_ENV === "production") {
 const DOMAIN = "@demo.local";
 export const DEMO_PASSWORD = "Demo@12345";
 
+// Có học sinh thật đã làm bài của giáo viên demo (kể cả kho đề) thì dừng; --force để vẫn xóa.
+const force = process.argv.includes("--force");
+
+/**
+ * Dọn dữ liệu demo xóa mọi lượt làm trên bài giao của tài khoản demo, kể cả lượt của học sinh THẬT (ví dụ vào bài
+ * ETAP44 bằng mã, hoặc làm kho đề). Có dữ liệu như vậy thì dừng, trừ khi chạy kèm --force.
+ */
+async function guardRealStudents() {
+  const onDemo = { exam: { owner: { email: { endsWith: DOMAIN } } } };
+  const notDemo = { NOT: { email: { endsWith: DOMAIN } } };
+  const [attempts, practiceAnswers] = await Promise.all([
+    db.attempt.count({ where: { assignment: onDemo, student: notDemo } }),
+    db.practiceAnswer.count({ where: { assignment: onDemo, student: notDemo } }),
+  ]);
+  if (attempts + practiceAnswers === 0 || force) return;
+  throw new Error(
+    `Dừng lại: bài giao của tài khoản demo đang có ${attempts} lượt làm và ${practiceAnswers} câu luyện của học sinh thật (không phải ${DOMAIN}). ` +
+      "Dọn dữ liệu demo sẽ XÓA các dữ liệu này. Nếu chắc chắn, chạy lại kèm --force (ví dụ: npm run db:demo -- --force).",
+  );
+}
+
 async function cleanup() {
   const ids = (await db.user.findMany({ where: { email: { endsWith: DOMAIN } }, select: { id: true } })).map((u) => u.id);
   if (ids.length === 0) return 0;
+  await guardRealStudents();
   await db.attempt.deleteMany({ where: { OR: [{ studentId: { in: ids } }, { assignment: { exam: { ownerId: { in: ids } } } }] } });
   await db.assignment.deleteMany({ where: { exam: { ownerId: { in: ids } } } });
   await db.exam.deleteMany({ where: { ownerId: { in: ids } } });
@@ -191,7 +214,7 @@ async function main() {
   await db.assignment.update({ where: { id: a4.id }, data: { closeAt: new Date(Date.now() - 2 * 86400_000) } });
 
   // Kho đề luyện tập (cleanup() ở đầu đã xóa cùng dữ liệu @demo.local nên phải nạp lại).
-  const practice = await seedPractice(DEMO_PASSWORD);
+  const practice = await seedPractice(DEMO_PASSWORD, { force });
 
   // Bảng xếp hạng: hs01..hs06 làm sẵn một đề luyện tập để bảng có nội dung khi demo.
   const LB_TOPIC = "Ứng dụng đạo hàm và khảo sát hàm số";
