@@ -19,41 +19,91 @@ Next.js 16 (App Router) · TypeScript · MySQL 8 + Prisma 7 · Tailwind CSS 4 ·
 
 ## Cài đặt và chạy
 
-**Cần có:** Node.js 20 trở lên, MySQL 8.
+Hướng dẫn cho máy Windows (lệnh dùng PowerShell). macOS/Linux làm tương tự, chỉ khác lệnh sao chép file.
+
+### 1. Chuẩn bị phần mềm
+
+| Phần mềm | Phiên bản | Kiểm tra |
+|---|---|---|
+| [Node.js](https://nodejs.org/) | **20.9 trở lên** (khuyên dùng bản LTS mới nhất) | `node -v` |
+| [MySQL Community Server](https://dev.mysql.com/downloads/mysql/) | **8.x** (nhớ mật khẩu tài khoản `root` đặt khi cài) | `mysql --version` hoặc mở MySQL Workbench |
+| [Git](https://git-scm.com/) | bất kỳ | `git --version` |
+
+### 2. Tải mã nguồn
+
+```powershell
+git clone https://github.com/tdungx0412/DoAn4.git
+cd DoAn4
+```
+
+Hoặc trên GitHub bấm **Code → Download ZIP**, giải nén rồi mở PowerShell trong thư mục vừa giải nén.
+
+### 3. Tạo cơ sở dữ liệu
+
+Mở MySQL Workbench (hoặc dòng lệnh `mysql -u root -p`) và chạy:
+
+```sql
+CREATE DATABASE luyenthi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### 4. Tạo file `.env`
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Mở file `.env` vừa tạo và sửa hai dòng:
+
+- `DATABASE_URL`: thay `MAT_KHAU_MYSQL_CUA_BAN` bằng mật khẩu `root` của MySQL. Nếu MySQL không chạy ở cổng 3306 hoặc dùng tài khoản khác thì sửa luôn phần đó:
+  `mysql://TAI_KHOAN:MAT_KHAU@localhost:CONG/luyenthi?allowPublicKeyRetrieval=true`.
+  Mật khẩu có ký tự đặc biệt (`@`, `#`, `:`, `/`...) phải mã hóa URL, ví dụ `@` viết thành `%40`.
+- `SESSION_SECRET`: thay bằng một chuỗi ngẫu nhiên (ít nhất 16 ký tự, bản thật cần 32). Tạo bằng lệnh:
+
+  ```powershell
+  node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  ```
+
+File `.env` chứa mật khẩu nên **không bao giờ đưa lên Git** (đã được `.gitignore` bỏ qua).
+
+### 5. Cài thư viện
 
 ```powershell
 npm install
 ```
 
-1. Tạo cơ sở dữ liệu (chạy trong MySQL Workbench hoặc dòng lệnh `mysql`):
+Lệnh này cũng tự sinh Prisma Client vào `src/generated/prisma` (thư mục này không có trong Git).
 
-   ```sql
-   CREATE DATABASE luyenthi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
+### 6. Tạo bảng và nạp môn học
 
-2. Sao chép `.env.example` thành `.env` rồi điền hai giá trị:
+```powershell
+npx prisma migrate deploy
+```
 
-   - `DATABASE_URL` – ví dụ `mysql://root:MAT_KHAU@localhost:3306/luyenthi?allowPublicKeyRetrieval=true` (tham số cuối cần cho MySQL 8 sau khi máy khởi động lại; chỉ dùng với localhost)
-   - `SESSION_SECRET` – chuỗi ngẫu nhiên dài. Tạo bằng:
+```powershell
+npm run db:seed
+```
 
-   ```powershell
-   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-   ```
+### 7. Chạy website
 
-3. Tạo bảng và nạp danh sách môn học:
+```powershell
+npm run dev
+```
 
-   ```powershell
-   npx prisma migrate deploy
-   npm run db:seed
-   ```
+Mở http://localhost:3000, đăng ký tài khoản giáo viên hoặc học sinh để dùng thử. Muốn có sẵn dữ liệu để xem ngay, chạy thêm `npm run db:demo` (mục dưới).
 
-4. Chạy:
+### Lỗi thường gặp khi cài
 
-   ```powershell
-   npm run dev
-   ```
-
-   Mở http://localhost:3000.
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Lúc khởi động báo thiếu hoặc sai `DATABASE_URL` / `SESSION_SECRET` | Chưa tạo `.env` hoặc vẫn để giá trị mẫu: làm lại bước 4 rồi chạy lại. |
+| `Access denied for user 'root'` | Sai mật khẩu MySQL trong `DATABASE_URL`. |
+| `Unknown database 'luyenthi'` | Chưa làm bước 3. |
+| `Can't reach database server` / `ECONNREFUSED` | MySQL chưa chạy: mở *Services* của Windows, khởi động dịch vụ `MySQL80`. |
+| `pool failed to retrieve a connection` sau khi bật lại máy | Thiếu `?allowPublicKeyRetrieval=true` ở cuối `DATABASE_URL`. |
+| Lỗi `Cannot find module '@/generated/prisma'` | Chạy `npx prisma generate`, sau đó khởi động lại `npm run dev`. |
+| `npm install` in cảnh báo `allow-scripts` (npm 11 trở lên) | Bỏ qua được: website vẫn cài và chạy bình thường. |
+| Cổng 3000 đang bận | `npm run dev -- -p 3001` rồi mở http://localhost:3001. |
+| Đăng nhập xong vẫn bị đẩy về trang đăng nhập khi mở bằng địa chỉ IP trong mạng LAN (bản `npm start`) | Cookie đăng nhập có cờ `Secure`: chỉ dùng được qua `http://localhost` hoặc HTTPS. |
 
 ### Dữ liệu demo (để thử hoặc bảo vệ đồ án)
 
@@ -71,7 +121,7 @@ Tạo giáo viên, 12 học sinh, lớp, 14 câu hỏi Toán, 3 đề, 4 bài gi
 
 Mã lớp `MATH22`. Mã bài: `BAKT22` (kiểm tra 15 phút), `THUK33` (đề thử 90 phút), `ETAP44` (mở cho mọi người), `KTCU55` (đã đóng). Xóa dữ liệu demo: `npm run db:demo:clear`. **Chỉ dùng trên máy của bạn.**
 
-### Chạy bản thật trên máy
+### Chạy bản thật trên máy (sau khi đã cài xong)
 
 ```powershell
 npm run build
