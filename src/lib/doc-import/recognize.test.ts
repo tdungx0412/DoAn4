@@ -78,6 +78,25 @@ describe("recognizeQuestions", () => {
     expect(q.answer).toBe("C");
   });
 
+  it("bốn phương án trên một dòng", () => {
+    const q = one([p("Câu 1 Số nguyên tố chẵn là?"), p("A. 1\tB. 2    C. 4   D. 9"), p("Đáp án: B")]);
+    expect(q.options).toEqual({ A: "1", B: "2", C: "4", D: "9" });
+    expect(q.answer).toBe("B");
+    expect(q.flags).toEqual([]);
+  });
+
+  it("hai phương án một dòng, đáp án tô màu riêng một phương án trên dòng đó", () => {
+    const q = one([p("Câu 1 Hỏi?"), pr(["A. Một   ", {}], ["B. Hai", { highlight: "yellow" }]), p("C) Ba    D) Bốn")]);
+    expect(q.options).toEqual({ A: "Một", B: "Hai", C: "Ba", D: "Bốn" });
+    expect(q.answer).toBe("B");
+  });
+
+  it("không tách tên viết tắt trong phương án (chữ cái không đúng thứ tự)", () => {
+    const q = one([p("Câu 1 Ai?"), p("A. Hêghen"), hl("B. A. Smith, D. Ricardo"), p("C. Petty"), p("D. Malthus")]);
+    expect(q.options).toEqual({ A: "Hêghen", B: "A. Smith, D. Ricardo", C: "Petty", D: "Malthus" });
+    expect(q.answer).toBe("B");
+  });
+
   it("bỏ phần đầu trước Câu 1 và tiêu đề PHẦN", () => {
     const r = recognizeQuestions([p("TRƯỜNG THPT ABC"), p("Thời gian: 50 phút"), p("PHẦN I. Trắc nghiệm"), p("Câu 1 Hỏi?"), hl("A x"), p("B y"), p("C z"), p("D t")]);
     expect(r.questions).toHaveLength(1);

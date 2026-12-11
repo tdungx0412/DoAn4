@@ -2,7 +2,7 @@
 // Không đoán đáp án: không có nguồn nào thì gắn cờ no_answer, các nguồn khác nhau thì answer_conflict.
 import { MAX_IMPORT_ROWS } from "@/lib/question-import";
 import { isAnswerKeyStart, parseAnswerKey, parseInlineAnswer } from "./answer-key";
-import { LETTERS, type DocFlag, type DocParagraph, type Letter, type ParsedDocQuestion, type RunMarks } from "./types";
+import { LETTERS, type DocFlag, type DocParagraph, type DocRun, type Letter, type ParsedDocQuestion, type RunMarks } from "./types";
 
 export type RecognizeResult = { questions: ParsedDocQuestion[]; warnings: string[] };
 
@@ -48,6 +48,43 @@ function formatAnswers(options: Map<Letter, Item>): Set<Letter> {
   return found;
 }
 
+/** Cắt một đoạn theo vị trí ký tự (giữ định dạng của từng phần) để tách nhiều phương án trên cùng một dòng. */
+function sliceParagraph(p: DocParagraph, start: number, end: number): DocParagraph {
+  const runs: DocRun[] = [];
+  let pos = 0;
+  for (const r of p.runs) {
+    const s = Math.max(start, pos);
+    const e = Math.min(end, pos + r.text.length);
+    if (e > s) runs.push({ text: r.text.slice(s - pos, e - pos), marks: r.marks });
+    pos += r.text.length;
+  }
+  return { text: clean(runs.map((r) => r.text)), runs, hasMath: p.hasMath, hasImage: p.hasImage };
+}
+
+/**
+ * "A. 1   B. 2   C. 4   D. 9" (hoặc 2 phương án một dòng) → mỗi phương án một đoạn.
+ * Chỉ tách dòng bắt đầu bằng "X." hoặc "X)" và chỉ ở các chữ cái kế tiếp theo đúng thứ tự, cũng có "." hoặc ")",
+ * để tên viết tắt trong phương án ("B. A. Smith, D. Ricardo") không bị tách nhầm.
+ */
+function splitInlineOptions(p: DocParagraph): DocParagraph[] {
+  const raw = p.runs.map((r) => r.text).join("");
+  const start = raw.match(/^\s*([A-D])[.)]/u);
+  if (!start) return [p];
+  const cuts: number[] = [];
+  let from = start[0].length;
+  for (let k = LETTERS.indexOf(start[1] as Letter) + 1; k < LETTERS.length; k++) {
+    const re = new RegExp(`\\s${LETTERS[k]}[.)]\\s`, "gu");
+    re.lastIndex = from;
+    const m = re.exec(raw);
+    if (!m) break;
+    cuts.push(m.index + 1);
+    from = m.index + m[0].length;
+  }
+  if (cuts.length === 0) return [p];
+  const bounds = [0, ...cuts, raw.length];
+  return bounds.slice(0, -1).map((s, i) => sliceParagraph(p, s, bounds[i + 1]));
+}
+
 function analyze(block: Block, key: Map<number, Letter>): ParsedDocQuestion {
   const flags = new Set<DocFlag>();
   const content: Item = { parts: [block.headRest], paras: [block.head] };
@@ -55,7 +92,7 @@ function analyze(block: Block, key: Map<number, Letter>): ParsedDocQuestion {
   const inline = new Set<Letter>();
   let current = content;
 
-  for (const para of block.lines) {
+  for (const para of block.lines.flatMap(splitInlineOptions)) {
     const text = para.text.trim();
     const ans = parseInlineAnswer(text);
     if (ans) {
