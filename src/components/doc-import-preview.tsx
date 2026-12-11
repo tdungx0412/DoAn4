@@ -42,7 +42,10 @@ export function DocImportPreview({ subjectId, preview }: { subjectId: string; pr
   const pathname = usePathname();
   const { questions } = preview;
   const [chosen, setChosen] = useState<boolean[]>(() => questions.map(preselected));
-  const [answers, setAnswers] = useState<(Letter | null)[]>(() => questions.map((q) => q.answer));
+  const [answers, setAnswers] = useState<(Letter | null)[]>(() =>
+    // Câu đã có trong ngân hàng được dùng lại nguyên vẹn: hiện (và gửi) đáp án đã lưu.
+    questions.map((q) => (q.bankAnswer !== undefined ? q.bankAnswer : q.answer)),
+  );
   const [createExam, setCreateExam] = useState(true);
   const [examTitle, setExamTitle] = useState(() => stripExtension(preview.fileName));
   const [onlyReview, setOnlyReview] = useState(false);
@@ -201,6 +204,7 @@ export function DocImportPreview({ subjectId, preview }: { subjectId: string; pr
                       <select
                         aria-label={`Đáp án câu ${q.number}`}
                         value={answers[i] ?? ""}
+                        disabled={q.bankAnswer !== undefined}
                         onChange={(e) => {
                           const v = (e.target.value || null) as Letter | null;
                           setAnswers((a) => a.map((x, j) => (j === i ? v : x)));
@@ -215,6 +219,12 @@ export function DocImportPreview({ subjectId, preview }: { subjectId: string; pr
                         ))}
                       </select>
                     </label>
+                  )}
+                  {q.bankAnswer !== undefined && q.answer !== null && q.answer !== q.bankAnswer && (
+                    <p className="text-sm text-amber-800">
+                      File ghi đáp án {q.answer}, nhưng câu đã lưu trong ngân hàng có đáp án {q.bankAnswer ?? "?"}. Nếu chọn câu này, hệ thống dùng câu đã
+                      lưu (đáp án {q.bankAnswer ?? "?"}). Muốn đổi đáp án, hãy sửa câu trong ngân hàng câu hỏi.
+                    </p>
                   )}
                   {q.flags.length > 0 && (
                     <ul className="space-y-1 text-sm">

@@ -414,6 +414,10 @@ async function main() {
   check("số câu của giáo viên chỉ tăng 150", (await countQ(t1.id)) === t1Before + 150);
   const pv2 = await buildDocPreview(t1.id, toan.id, "150cauhoiTN.docx", docParas);
   check("xem trước lần hai: mọi câu đánh dấu đã có trong ngân hàng", pv2.questions.every((q) => q.flags.includes("duplicate_bank")));
+  check("xem trước cho biết đáp án của câu đã có trong ngân hàng", pv2.questions.every((q, i) => q.bankAnswer === docItems[i].answer));
+  const flipped = docItems.slice(0, 3).map((it, i) => (i === 1 ? { ...it, answer: (it.answer === "A" ? "B" : "A") as ConfirmItem["answer"] } : it));
+  const drFlip = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: true, examTitle: "Đề đổi đáp án", items: flipped });
+  check("câu đã có nhưng gửi đáp án khác: từ chối (không lặng lẽ dùng đáp án cũ), không tạo đề", !drFlip.ok && drFlip.errors?.[0]?.number === docItems[1].number && (await db.exam.count({ where: { ownerId: t1.id, title: "Đề đổi đáp án" } })) === 0, drFlip);
   const dr3 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: true, examTitle: "Đề dùng lại", items: docItems.slice(0, 4) });
   if (dr3.ok && dr3.examId) {
     const deq3 = await db.examQuestion.findMany({ where: { examId: dr3.examId }, include: { question: true } });
