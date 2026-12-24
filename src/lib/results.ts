@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { answersVisibility, type AnswersVisibility } from "@/lib/answer-visibility";
+import { answersVisibility, attemptsLeftForReview, type AnswersVisibility } from "@/lib/answer-visibility";
 import { assignmentStatus } from "@/lib/assignment-status";
 import { finalizeAttempt } from "@/lib/attempts";
 import { isExpired } from "@/lib/attempt-rules";
@@ -42,9 +42,10 @@ type AnswersVisibilityMode = Parameters<typeof answersVisibility>[0];
 
 /** Quyền xem đáp án của một lượt: cần biết trạng thái bài và số lượt học sinh còn được làm. */
 async function visibilityFor(studentId: string, attempt: AttemptForVisibility, now: Date): Promise<AnswersVisibility> {
-  const used = await db.attempt.count({ where: { assignmentId: attempt.assignmentId, studentId } });
+  // Chỉ lượt đã nộp là "đã dùng xong" (xem attemptsLeftForReview): lượt đang làm dở chưa tính.
+  const mine = await db.attempt.findMany({ where: { assignmentId: attempt.assignmentId, studentId }, select: { status: true } });
   const status = assignmentStatus(attempt.assignment, now);
-  return answersVisibility(attempt.assignment.showAnswers, status, Math.max(0, attempt.assignment.maxAttempts - used), attempt.assignment.isPublic);
+  return answersVisibility(attempt.assignment.showAnswers, status, attemptsLeftForReview(attempt.assignment.maxAttempts, mine), attempt.assignment.isPublic);
 }
 
 /** Học sinh được xem đáp án của lượt đã nộp này chưa (chưa nộp hoặc không phải của mình thì trả null). */

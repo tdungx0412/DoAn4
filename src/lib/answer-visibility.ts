@@ -49,3 +49,13 @@ export function answersVisibility(
 export function canRevealAnswers(mode: ShowAnswersMode, status: AssignmentStatus, attemptsLeft: number, isPublic = false): boolean {
   return answersVisibility(mode, status, attemptsLeft, isPublic).kind === "available";
 }
+
+/**
+ * Số lượt học sinh còn "chưa hoàn tất" để tính quyền xem đáp án: chỉ lượt ĐÃ NỘP mới là đã dùng xong.
+ * Lượt đang làm dở không được tính, nếu không học sinh bấm "Làm lại" ở lượt cuối là coi như hết lượt
+ * và mở được trang xem lại của lượt trước để thấy đáp án ngay trong lúc đang làm lượt cuối.
+ */
+export function attemptsLeftForReview(maxAttempts: number, attempts: readonly { status: "IN_PROGRESS" | "SUBMITTED" }[]): number {
+  const submitted = attempts.filter((a) => a.status === "SUBMITTED").length;
+  return Math.max(0, maxAttempts - submitted);
+}
