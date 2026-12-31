@@ -11,8 +11,10 @@ const OUTCOME: Record<ReviewOutcome, { label: string; className: string }> = {
 };
 
 /** Một câu trong trang xem lại. Chỉ dùng cho dữ liệu đã qua cổng `answersVisibility`. */
-export function ReviewItemView({ index, item }: { index: number; item: ReviewItem }) {
+export function ReviewItemView({ index, item, audience = "student" }: { index: number; item: ReviewItem; audience?: "student" | "teacher" }) {
   const outcome = OUTCOME[item.outcome];
+  // Trang giáo viên xem bài của học sinh: đổi cách xưng hô "Bạn" thành "Học sinh".
+  const who = audience === "teacher" ? "Học sinh" : "Bạn";
 
   return (
     <article className="space-y-3">
@@ -45,7 +47,7 @@ export function ReviewItemView({ index, item }: { index: number; item: ReviewIte
                 <span className="font-semibold">{c.label}.</span>
                 <MathText text={c.content} />
                 <span className="ml-auto flex gap-2 text-xs font-medium">
-                  {c.chosen && <span className={c.isCorrect ? "text-green-700" : "text-red-700"}>Bạn chọn</span>}
+                  {c.chosen && <span className={c.isCorrect ? "text-green-700" : "text-red-700"}>{who} chọn</span>}
                   {c.isCorrect && <span className="text-green-700">Đáp án đúng</span>}
                 </span>
               </li>
@@ -65,7 +67,7 @@ export function ReviewItemView({ index, item }: { index: number; item: ReviewIte
                   <MathText text={s.content} />
                 </div>
                 <p className="mt-1 text-sm">
-                  Bạn chọn:{" "}
+                  {who} chọn:{" "}
                   <span className={right ? "font-medium text-green-700" : "font-medium text-red-700"}>
                     {s.chosen === null ? "Chưa chọn" : s.chosen ? "Đúng" : "Sai"}
                   </span>
@@ -80,7 +82,7 @@ export function ReviewItemView({ index, item }: { index: number; item: ReviewIte
       {item.type === "SHORT_ANSWER" && (
         <div className="space-y-1 text-sm">
           <p>
-            Bạn trả lời:{" "}
+            {who} trả lời:{" "}
             <span className={item.outcome === "CORRECT" ? "font-medium text-green-700" : "font-medium text-red-700"}>
               {item.studentText?.trim() ? item.studentText : "Chưa trả lời"}
             </span>

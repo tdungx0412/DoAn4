@@ -7,7 +7,10 @@ import { requireRole } from "@/lib/dal";
 import { formatVn } from "@/lib/datetime";
 import { formatPoints } from "@/lib/format";
 import { getAssignmentResults } from "@/lib/gradebook";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { LeaderboardCard } from "@/components/leaderboard-card";
+import { STATUS_LABEL } from "@/lib/assignment-status";
+import { filterPending, formatRemaining, parseShow } from "@/lib/monitor";
 import { getLeaderboardForTeacher } from "@/lib/leaderboard-queries";
 import { TYPE_LABEL } from "@/lib/question-schemas";
 
@@ -30,6 +33,7 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
 
   const tab = first(sp.tab) === "questions" ? "questions" : "scores";
   const sort = first(sp.sort) === "score" ? "score" : "name";
+  const show = parseShow(first(sp.show));
 
   // Chỉ trả về nếu đề của bài giao thuộc giáo viên này.
   // Hai truy vấn độc lập: chạy cùng lúc.
@@ -39,6 +43,18 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
   const { assignment: a, rows, counts, summary, histogram, questions } = data;
   const maxBin = Math.max(1, ...histogram.map((b) => b.count));
   const base = `/teacher/assignments/${a.id}/results`;
+  const now = new Date();
+  const shownRows = filterPending(rows, show);
+  const pendingCount = counts.inProgress + counts.notStarted;
+  const scoresHref = (s: "name" | "score", sh: "all" | "pending") => `${base}?sort=${s}${sh === "pending" ? "&show=pending" : ""}`;
+
+  // Dòng "hạn": trạng thái bài và giờ mở/đóng kèm thời gian còn lại.
+  const deadlineText = [
+    a.openAt && a.openAt > now ? `Mở lúc ${formatVn(a.openAt)} (${formatRemaining(a.openAt, now).replace("còn", "sau")})` : null,
+    a.closeAt ? `Đóng lúc ${formatVn(a.closeAt)} (${formatRemaining(a.closeAt, now)})` : "Không tự đóng",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   // Câu sai nhiều nhất: tỉ lệ đúng thấp nhất trong các câu đã có lượt làm.
   const hardest = [...questions]
@@ -68,6 +84,17 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
             </a>
           </div>
         </div>
+
+        <section aria-label="Hạn làm bài" className={`${card} !p-4 flex flex-wrap items-center gap-x-4 gap-y-2`}>
+          <span className={`${badge} ${a.status === "OPEN" ? badgeTone.green : badgeTone.slate}`}>{STATUS_LABEL[a.status]}</span>
+          <span className="text-sm">{deadlineText}</span>
+          <span className="text-sm text-slate-600">Thời gian làm mỗi lượt: {a.durationMin} phút</span>
+          {(a.status === "OPEN" || counts.inProgress > 0) && (
+            <span className="ml-auto">
+              <AutoRefresh />
+            </span>
+          )}
+        </section>
 
         <section aria-label="Tổng hợp" className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {(
@@ -130,17 +157,26 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
               <h2 className="text-lg font-semibold">Bảng điểm</h2>
               <div className="flex gap-2 text-sm">
                 <span className="self-center text-slate-600">Sắp xếp:</span>
-                <Link href={`${base}?sort=name`} className={`${btnSecondary} min-h-9 py-1 ${sort === "name" ? "ring-2 ring-primary" : ""}`}>
+                <Link href={scoresHref("name", show)} className={`${btnSecondary} min-h-9 py-1 ${sort === "name" ? "ring-2 ring-primary" : ""}`}>
                   Theo tên
                 </Link>
-                <Link href={`${base}?sort=score`} className={`${btnSecondary} min-h-9 py-1 ${sort === "score" ? "ring-2 ring-primary" : ""}`}>
+                <Link href={scoresHref("score", show)} className={`${btnSecondary} min-h-9 py-1 ${sort === "score" ? "ring-2 ring-primary" : ""}`}>
                   Theo điểm
                 </Link>
               </div>
             </div>
 
-            {rows.length === 0 ? (
-              <p className="text-slate-600">Chưa có học sinh nào làm bài.</p>
+            <div className="mb-3 flex flex-wrap gap-2 text-sm" role="group" aria-label="Lọc học sinh">
+              <Link href={scoresHref(sort, "all")} className={`${btnSecondary} min-h-9 py-1 ${show === "all" ? "ring-2 ring-primary" : ""}`}>
+                Tất cả ({counts.total})
+              </Link>
+              <Link href={scoresHref(sort, "pending")} className={`${btnSecondary} min-h-9 py-1 ${show === "pending" ? "ring-2 ring-primary" : ""}`}>
+                Chưa nộp ({pendingCount})
+              </Link>
+            </div>
+
+            {shownRows.length === 0 ? (
+              <p className="text-slate-600">{show === "pending" ? "Mọi học sinh đã nộp bài." : "Chưa có học sinh nào làm bài."}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-sm">
@@ -153,7 +189,7 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {rows.map((r) => (
+                    {shownRows.map((r) => (
                       <tr key={r.student.id} className="align-top">
                         <td className="py-3 pr-3">
                           <span className="block font-medium">{r.student.name}</span>
@@ -165,7 +201,7 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                         <td className="py-3 pr-3 text-lg font-bold">{r.best === null ? "—" : formatPoints(r.best)}</td>
                         <td className="py-3">
                           {r.attempts.length === 0 ? (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-slate-500">Chưa làm{a.closeAt ? ` · hạn ${formatVn(a.closeAt)}` : ""}</span>
                           ) : (
                             <ul className="space-y-1">
                               {r.attempts.map((t) => (
@@ -177,14 +213,19 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                                       {t.submittedAt && <span className="text-slate-500"> · {formatVn(t.submittedAt)}</span>}
                                     </>
                                   ) : (
-                                    <span className="text-blue-700">đang làm</span>
+                                    <span className="text-blue-700">
+                                      đang làm · {t.answered ?? 0}/{a.questionCount} câu · {formatRemaining(t.deadlineAt, now)}
+                                    </span>
                                   )}
                                   {t.tabLeaveCount > 0 && (
                                     <span className={t.tabLeaveCount >= 3 ? " font-medium text-amber-700" : " text-slate-500"}>
                                       {" "}
                                       · rời tab {t.tabLeaveCount} lần
                                     </span>
-                                  )}
+                                  )}{" "}
+                                  <Link href={`/teacher/assignments/${a.id}/attempts/${t.id}`} className="text-primary hover:underline">
+                                    Xem bài
+                                  </Link>
                                 </li>
                               ))}
                             </ul>

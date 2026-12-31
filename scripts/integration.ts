@@ -22,6 +22,7 @@ import { getPracticeCatalog } from "../src/lib/practice";
 import { readFileSync } from "node:fs";
 import { consumeResetToken, issueResetToken } from "../src/lib/password-reset-db";
 import { deleteAssignmentIfEmpty, updateAssignmentWindow } from "../src/lib/assignments";
+import { getTeacherAttemptDetail } from "../src/lib/attempt-detail";
 import { hashResetToken, isSessionRevoked } from "../src/lib/password-reset";
 import { readDocxParagraphs } from "../src/lib/doc-import/docx-reader";
 import { buildDocPreview, confirmDocImport } from "../src/lib/doc-import/import-service";
@@ -470,6 +471,35 @@ async function main() {
   const dr9 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: false, examTitle: "", items: [fresh(5), { ...fresh(5), number: 9 }] });
   check("gửi lên hai câu trùng hệt (nội dung và phương án): từ chối, báo câu sau", !dr9.ok && dr9.errors?.[0]?.number === 9 && (await countQ(t1.id)) === t1Mid, dr9);
   check("câu 14 và 83 của file mẫu cùng lời dẫn, khác phương án: không bị coi là trùng", pv1.questions[82].flags.length === 0 && pv1.questions[82].answer === "C");
+
+  // ===== Theo dõi khi đang thi và xem bài làm từng em =====
+  console.log("Theo dõi và xem bài từng em...");
+  const AM = await mkA("HHHHM1");
+  const ms = await startAttempt(s6.id, AM.id);
+  const mAtt = ms.ok ? ms.attemptId : "";
+  await saveAnswer(s6.id, mAtt, q1.id, idOf(q1, "B")); // đúng
+  await saveAnswer(s6.id, mAtt, q4.id, idOf(q4, "A")); // sai (đúng là C)
+  await saveAnswer(s6.id, mAtt, q3.id, "   "); // để trống: không tính là đã trả lời
+  const live = await getAssignmentResults(t1.id, AM.id);
+  const liveRow = live?.rows.find((r) => r.student.id === s6.id);
+  check("bảng điểm: lượt đang làm có số câu đã trả lời (bỏ câu trống)", liveRow?.state === "IN_PROGRESS" && liveRow.attempts[0]?.answered === 2, liveRow?.attempts);
+  check("bảng điểm: có trạng thái bài, giờ đóng", live?.assignment.status === "OPEN" && live.assignment.closeAt === null);
+  const liveDetail = await getTeacherAttemptDetail(t1.id, AM.id, mAtt);
+  check("giáo viên xem được bài đang làm: thông tin học sinh, đã trả lời 2/4", liveDetail?.student.email === "s6" + DOMAIN && liveDetail.answered === 2 && liveDetail.total === 4 && liveDetail.attempt.status === "IN_PROGRESS", liveDetail?.attempt);
+  const li1 = liveDetail?.items.find((i) => i.questionId === q1.id);
+  const li4 = liveDetail?.items.find((i) => i.questionId === q4.id);
+  const li3 = liveDetail?.items.find((i) => i.questionId === q3.id);
+  check("chấm tạm: câu đúng, câu sai, câu trống", li1?.outcome === "CORRECT" && li1.earned === 2.5 && li4?.outcome === "WRONG" && li4.earned === 0 && li3?.outcome === "UNANSWERED");
+  check("giáo viên thấy đáp án học sinh chọn và đáp án đúng", li4?.choices.find((c) => c.chosen)?.label === "A" && li4.choices.find((c) => c.isCorrect)?.label === "C");
+  check("chấm tạm không ghi điểm vào CSDL", (await db.attempt.findUniqueOrThrow({ where: { id: mAtt } })).score === null);
+  check("giáo viên khác không xem được bài làm", (await getTeacherAttemptDetail(t2.id, AM.id, mAtt)) === null);
+  check("sai bài giao (lượt không thuộc bài giao này): không thấy", (await getTeacherAttemptDetail(t1.id, A1.id, mAtt)) === null);
+  check("lượt không tồn tại: null", (await getTeacherAttemptDetail(t1.id, AM.id, "khong-co")) === null);
+  await submitAttempt(s6.id, mAtt);
+  const doneDetail = await getTeacherAttemptDetail(t1.id, AM.id, mAtt);
+  check("sau khi nộp: điểm đã chốt và khớp chấm lại", doneDetail?.attempt.status === "SUBMITTED" && doneDetail.attempt.score === 2.5 && doneDetail.items.find((i) => i.questionId === q1.id)?.outcome === "CORRECT", doneDetail?.attempt);
+  const doneRows = await getAssignmentResults(t1.id, AM.id);
+  check("bảng điểm: lượt đã nộp không còn 'answered'", doneRows?.rows.find((r) => r.student.id === s6.id)?.attempts[0]?.answered === null);
 
   // ===== Sửa và xóa bài giao =====
   console.log("Sửa và xóa bài giao...");

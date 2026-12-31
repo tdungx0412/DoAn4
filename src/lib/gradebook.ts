@@ -2,6 +2,8 @@ import "server-only";
 import { db } from "@/lib/db";
 import { finalizeAttempt } from "@/lib/attempts";
 import { isExpired } from "@/lib/attempt-rules";
+import { assignmentStatus } from "@/lib/assignment-status";
+import { countAnswered } from "@/lib/monitor";
 import {
   bestScorePerStudent,
   buildClassGradebook,
@@ -48,6 +50,9 @@ export async function getAssignmentResults(
       durationMin: true,
       maxAttempts: true,
       showAnswers: true,
+      isActive: true,
+      openAt: true,
+      closeAt: true,
       class: { select: { id: true, name: true } },
       exam: {
         select: {
@@ -107,7 +112,20 @@ export async function getAssignmentResults(
 
   const memberStudents: GradebookStudent[] = members.map((m) => m.student);
   const attemptStudents: GradebookStudent[] = attempts.map((a) => a.student);
-  const rows = buildGradebook(memberStudents, attemptStudents, attempts, sort, now);
+  // Tiến độ của lượt đang làm: số câu đã trả lời (đáp án được lưu ngay mỗi khi học sinh chọn).
+  const liveIds = attempts.filter((a) => a.status === "IN_PROGRESS").map((a) => a.id);
+  const liveAnswers =
+    liveIds.length === 0
+      ? []
+      : await db.answer.findMany({ where: { attemptId: { in: liveIds } }, select: { attemptId: true, questionId: true, selected: true, textAnswer: true } });
+  const answeredBy = countAnswered(
+    assignment.exam.questions.map((q) => ({ id: q.question.id, type: q.question.type })),
+    liveAnswers,
+  );
+  const rows = buildGradebook(memberStudents, attemptStudents, attempts, sort, now).map((r) => ({
+    ...r,
+    attempts: r.attempts.map((t) => ({ ...t, answered: t.status === "IN_PROGRESS" ? (answeredBy.get(t.id) ?? 0) : null })),
+  }));
 
   // Thống kê điểm tính trên điểm đại diện (cao nhất) của từng học sinh, nên làm nhiều lần không làm lệch.
   const bestScores = [...bestScorePerStudent(attempts.filter((a) => a.status === "SUBMITTED")).values()];
@@ -135,6 +153,9 @@ export async function getAssignmentResults(
       durationMin: assignment.durationMin,
       maxAttempts: assignment.maxAttempts,
       questionCount: assignment.exam.questions.length,
+      openAt: assignment.openAt,
+      closeAt: assignment.closeAt,
+      status: assignmentStatus(assignment, now),
     },
     rows,
     counts: {
