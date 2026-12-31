@@ -27,9 +27,9 @@ export function LeaderboardCard({ board, title, note }: { board: Leaderboard; ti
             className={`flex items-center gap-3 px-2 py-2 ${e.isMe ? "rounded-lg bg-blue-50 font-semibold" : ""}`}
           >
             <span className="w-7 shrink-0 text-right font-bold text-slate-500">{e.rank}</span>
-            <span className="min-w-0 flex-1 truncate">
+            <span className="min-w-0 flex-1 break-words">
               {e.name}
-              {e.isMe && <span className="ml-1 text-sm font-medium text-blue-800">(bạn)</span>}
+              {e.isMe && <span className="ml-1 whitespace-nowrap text-sm font-medium text-blue-800">(bạn)</span>}
             </span>
             <span className="shrink-0 font-semibold text-primary">{formatPoints(e.score)}</span>
             <span className="w-16 shrink-0 text-right text-sm text-slate-500">{minutes(e.durationSec)} phút</span>
