@@ -3,9 +3,9 @@ import { db } from "@/lib/db";
 import { buildLeaderboard, LEADERBOARD_SIZE, type Leaderboard, type LeaderboardMode } from "@/lib/leaderboard";
 
 /** Lượt đã nộp của một bài giao: chỉ các trường cần để xếp hạng (tên + email để xếp tên ổn định, email không ra ngoài). */
-async function submittedAttempts(assignmentId: string) {
+async function submittedAttempts(assignmentId: string, mode: LeaderboardMode) {
   const rows = await db.attempt.findMany({
-    where: { assignmentId, status: "SUBMITTED" },
+    where: { assignmentId, status: "SUBMITTED", ...(mode === "first" ? { attemptNo: 1 } : {}) },
     select: { attemptNo: true, studentId: true, score: true, status: true, startedAt: true, submittedAt: true, student: { select: { name: true, email: true } } },
   });
   return rows.map((r) => ({
@@ -32,12 +32,12 @@ export async function getLeaderboardForStudent(studentId: string, assignmentId: 
   if (!assignment?.showLeaderboard) return null;
   const mine = await db.attempt.count({ where: { assignmentId, studentId, status: "SUBMITTED" } });
   if (mine === 0) return null;
-  return buildLeaderboard(await submittedAttempts(assignmentId), studentId, LEADERBOARD_SIZE, modeOf(assignment));
+  return buildLeaderboard(await submittedAttempts(assignmentId, modeOf(assignment)), studentId, LEADERBOARD_SIZE, modeOf(assignment));
 }
 
 /** Bảng xếp hạng cho GIÁO VIÊN chủ bài (như học sinh thấy) kèm trạng thái bật/tắt. Bài của người khác thì null. */
 export async function getLeaderboardForTeacher(ownerId: string, assignmentId: string): Promise<{ visible: boolean; board: Leaderboard } | null> {
   const assignment = await db.assignment.findFirst({ where: { id: assignmentId, exam: { ownerId } }, select: { showLeaderboard: true, isPublic: true } });
   if (!assignment) return null;
-  return { visible: assignment.showLeaderboard, board: buildLeaderboard(await submittedAttempts(assignmentId), null, LEADERBOARD_SIZE, modeOf(assignment)) };
+  return { visible: assignment.showLeaderboard, board: buildLeaderboard(await submittedAttempts(assignmentId, modeOf(assignment)), null, LEADERBOARD_SIZE, modeOf(assignment)) };
 }
