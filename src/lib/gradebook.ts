@@ -12,6 +12,8 @@ import {
   type GradebookStudent,
 } from "@/lib/stats";
 
+const FINALIZE_BATCH = 4;
+
 /** Lượt làm dở đã quá hạn thì chốt luôn, để mọi lượt đều có điểm khi giáo viên xem (không có tác vụ nền). */
 async function finalizeOverdue(assignmentIds: readonly string[], now: Date) {
   if (assignmentIds.length === 0) return;
@@ -19,7 +21,12 @@ async function finalizeOverdue(assignmentIds: readonly string[], now: Date) {
     where: { assignmentId: { in: [...assignmentIds] }, status: "IN_PROGRESS" },
     select: { id: true, deadlineAt: true },
   });
-  for (const a of open) if (isExpired(a.deadlineAt, now)) await finalizeAttempt(a.id, now);
+  const overdue = open.filter((a) => isExpired(a.deadlineAt, now));
+  // Chốt theo nhóm nhỏ chạy song song (mỗi lượt khóa dòng riêng): nhanh hơn chốt lần lượt, nhưng không chiếm hết
+  // kết nối CSDL (mặc định 10) để các yêu cầu khác của học sinh không phải xếp hàng.
+  for (let i = 0; i < overdue.length; i += FINALIZE_BATCH) {
+    await Promise.all(overdue.slice(i, i + FINALIZE_BATCH).map((a) => finalizeAttempt(a.id, now)));
+  }
 }
 
 /**

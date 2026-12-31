@@ -35,7 +35,12 @@ describe("buildQuestionViews", () => {
     expect(a.options.map((o) => o.label)).toEqual(["A", "B", "C", "D"]);
     expect([...a.options.map((o) => o.id)].sort()).toEqual(["q1-A", "q1-B", "q1-C", "q1-D"]);
     // nội dung vẫn đi kèm đúng id
-    for (const o of a.options) expect(o.content).toBe(`Đáp án ${o.id.slice(-1)}`);
+    for (const o of a.options) expect(o.contentHtml).toBe(`Đáp án ${o.id.slice(-1)}`);
+  });
+  it("không gửi chữ gốc thừa xuống trình duyệt (chỉ contentHtml)", () => {
+    const v = buildQuestionViews(rows, null, false, "att1")[0];
+    expect("content" in v).toBe(false);
+    for (const o of v.options) expect("content" in o).toBe(false);
   });
   it("lượt làm khác nhau cho thứ tự đáp án khác nhau", () => {
     const set = new Set(Array.from({ length: 20 }, (_, i) => buildQuestionViews(rows, null, true, `att${i}`)[0].options.map((o) => o.id).join()));

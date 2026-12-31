@@ -29,9 +29,9 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
   const minutes = Math.max(1, Math.round((result.submittedAt.getTime() - result.startedAt.getTime()) / 60_000));
   // Chỉ mời làm lại khi còn lượt VÀ bài đang mở (bài đã đóng hoặc tạm đóng thì máy chủ cũng sẽ từ chối).
   const canRetry = result.attemptsUsed < result.maxAttempts && result.assignmentOpen;
-  const access = await getReviewAccess(user.id, id);
-  // Null khi giáo viên tắt bảng xếp hạng (học sinh đã nộp nên điều kiện còn lại luôn thỏa).
-  const leaderboard = await getLeaderboardForStudent(user.id, result.assignmentId);
+  // Quyền xem lại và bảng xếp hạng độc lập nhau: chạy cùng lúc.
+  // Bảng xếp hạng là null khi giáo viên tắt (học sinh đã nộp nên điều kiện còn lại luôn thỏa).
+  const [access, leaderboard] = await Promise.all([getReviewAccess(user.id, id), getLeaderboardForStudent(user.id, result.assignmentId)]);
 
   return (
     <>

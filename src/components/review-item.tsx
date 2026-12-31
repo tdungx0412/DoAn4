@@ -28,7 +28,7 @@ export function ReviewItemView({ index, item }: { index: number; item: ReviewIte
       </div>
       {item.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.imageUrl} alt={`Hình minh họa câu ${index}`} className="max-h-72 rounded-lg border border-slate-200" />
+        <img loading="lazy" decoding="async" src={item.imageUrl} alt={`Hình minh họa câu ${index}`} className="max-h-72 rounded-lg border border-slate-200" />
       )}
 
       {item.type === "SINGLE_CHOICE" && (

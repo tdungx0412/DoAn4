@@ -42,7 +42,7 @@ export function QuestionView({
 
       {question.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={question.imageUrl} alt={`Hình minh họa câu ${index}`} className="max-h-72 rounded-lg border border-slate-200" />
+        <img loading="lazy" decoding="async" src={question.imageUrl} alt={`Hình minh họa câu ${index}`} className="max-h-72 rounded-lg border border-slate-200" />
       )}
 
       {question.type === "SINGLE_CHOICE" && (

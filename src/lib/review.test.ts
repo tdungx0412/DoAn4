@@ -121,7 +121,7 @@ describe("buildReview", () => {
       const view = buildQuestionViews(viewRows, null, true, attemptId)[0];
       const review = buildReview([single], { q1: ans("q1-C", 0, false) }, null, true, attemptId)[0];
       expect(review.choices.map((c) => c.label)).toEqual(view.options.map((o) => o.label));
-      expect(review.choices.map((c) => c.content)).toEqual(view.options.map((o) => o.content));
+      expect(review.choices.map((c) => c.content)).toEqual(view.options.map((o) => o.contentHtml));
       expect(review.choices.find((c) => c.chosen)?.content).toBe("ND C");
       expect(review.choices.find((c) => c.isCorrect)?.content).toBe("ND B");
     }

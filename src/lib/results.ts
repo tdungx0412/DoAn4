@@ -120,11 +120,15 @@ export async function getAttemptReview(studentId: string, attemptId: string, now
   };
 }
 
-/** Mọi lượt đã nộp của học sinh, mới nhất trước. */
+/** Số lượt gần nhất hiện ở trang lịch sử (học sinh luyện nhiều thì danh sách không phình mãi). */
+export const HISTORY_LIMIT = 200;
+
+/** Các lượt đã nộp gần nhất của học sinh (tối đa HISTORY_LIMIT), mới nhất trước. */
 export async function listStudentHistory(studentId: string) {
   return db.attempt.findMany({
     where: { studentId, status: "SUBMITTED" },
     orderBy: { submittedAt: "desc" },
+    take: HISTORY_LIMIT,
     select: {
       id: true,
       attemptNo: true,

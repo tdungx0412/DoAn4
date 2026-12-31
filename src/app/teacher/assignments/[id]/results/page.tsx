@@ -32,8 +32,8 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
   const sort = first(sp.sort) === "score" ? "score" : "name";
 
   // Chỉ trả về nếu đề của bài giao thuộc giáo viên này.
-  const data = await getAssignmentResults(user.id, id, sort);
-  const leaderboard = await getLeaderboardForTeacher(user.id, id);
+  // Hai truy vấn độc lập: chạy cùng lúc.
+  const [data, leaderboard] = await Promise.all([getAssignmentResults(user.id, id, sort), getLeaderboardForTeacher(user.id, id)]);
   if (!data) notFound();
 
   const { assignment: a, rows, counts, summary, histogram, questions } = data;
