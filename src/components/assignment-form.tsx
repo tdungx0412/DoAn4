@@ -4,7 +4,7 @@ import { startTransition, useActionState } from "react";
 import type { AssignmentFormState } from "@/app/actions/assignments";
 import { FieldErrors, inputClass } from "@/components/field";
 import { alertError, btnPrimary } from "@/components/ui";
-import { MAX_ATTEMPTS, MAX_DURATION_MIN, MIN_DURATION_MIN, SHOW_ANSWERS, SHOW_ANSWERS_LABEL } from "@/lib/assignment-schemas";
+import { MAX_ATTEMPTS, MAX_DURATION_MIN, MIN_DURATION_MIN, SHOW_ANSWERS, SHOW_ANSWERS_LABEL } from "@/lib/assignment-labels";
 
 type ExamOption = { id: string; title: string; subjectName: string; questionCount: number };
 type ClassOption = { id: string; name: string; schoolYear: string | null };

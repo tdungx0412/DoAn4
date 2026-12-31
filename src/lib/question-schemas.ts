@@ -1,28 +1,9 @@
 import * as z from "zod";
 import { IMAGE_URL_PATTERN } from "@/lib/image-validate";
 import { isNumericAnswer, normalizeShortAnswer } from "@/lib/short-answer";
+import { QUESTION_LEVELS, QUESTION_TYPES, SINGLE_LABELS, TF_LABELS, type QuestionLevel, type QuestionType } from "@/lib/question-labels";
 
-export const QUESTION_TYPES = ["SINGLE_CHOICE", "TRUE_FALSE", "SHORT_ANSWER"] as const;
-export const QUESTION_LEVELS = ["NHAN_BIET", "THONG_HIEU", "VAN_DUNG", "VAN_DUNG_CAO"] as const;
-
-export type QuestionType = (typeof QUESTION_TYPES)[number];
-export type QuestionLevel = (typeof QUESTION_LEVELS)[number];
-
-export const TYPE_LABEL: Record<QuestionType, string> = {
-  SINGLE_CHOICE: "Chọn 1 đáp án",
-  TRUE_FALSE: "Đúng/Sai (4 ý)",
-  SHORT_ANSWER: "Trả lời ngắn",
-};
-
-export const LEVEL_LABEL: Record<QuestionLevel, string> = {
-  NHAN_BIET: "Nhận biết",
-  THONG_HIEU: "Thông hiểu",
-  VAN_DUNG: "Vận dụng",
-  VAN_DUNG_CAO: "Vận dụng cao",
-};
-
-export const SINGLE_LABELS = ["A", "B", "C", "D"] as const;
-export const TF_LABELS = ["a", "b", "c", "d"] as const;
+export * from "@/lib/question-labels";
 
 export type QuestionInput = {
   subjectId: string;

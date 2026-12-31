@@ -7,10 +7,10 @@ import {
   removeQuestionFromExam,
   saveExamPoints,
 } from "@/app/actions/exams";
-import { MathText } from "@/components/math-text";
+import { MathHtml } from "@/components/math-html";
 import { alertError, badge, badgeTone, btnDanger, btnPrimary, btnSecondary } from "@/components/ui";
 import { formatPoints } from "@/lib/format";
-import { LEVEL_LABEL, TYPE_LABEL, type QuestionLevel, type QuestionType } from "@/lib/question-schemas";
+import { LEVEL_LABEL, TYPE_LABEL, type QuestionLevel, type QuestionType } from "@/lib/question-labels";
 
 export type ExamRow = {
   questionId: string;
@@ -18,7 +18,8 @@ export type ExamRow = {
   type: QuestionType;
   level: QuestionLevel;
   topic: string | null;
-  content: string;
+  /** Nội dung đã dựng công thức sẵn ở máy chủ (renderMathToHtml). */
+  contentHtml: string;
   hasImage: boolean;
   deleted: boolean;
 };
@@ -84,7 +85,7 @@ export function ExamQuestionList({ examId, locked, rows }: { examId: string; loc
                 )}
               </div>
               <div className="line-clamp-3">
-                <MathText text={row.content} />
+                <MathHtml html={row.contentHtml} />
               </div>
 
               <div className="mt-3 flex flex-wrap items-end gap-3">

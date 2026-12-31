@@ -10,6 +10,7 @@ import { badge, badgeTone, btnDanger, btnPrimary, btnSecondary, card } from "@/c
 import { addQuestionToExam, deleteExam, duplicateExam, updateExamMeta } from "@/app/actions/exams";
 import { requireRole } from "@/lib/dal";
 import { getExamForEdit } from "@/lib/exams";
+import { renderMathToHtml } from "@/lib/math-html";
 import { listQuestions } from "@/lib/questions";
 import { LEVEL_LABEL, QUESTION_LEVELS, QUESTION_TYPES, TYPE_LABEL } from "@/lib/question-schemas";
 
@@ -44,7 +45,7 @@ export default async function ExamEditorPage({ params, searchParams }: PageProps
     type: eq.question.type,
     level: eq.question.level,
     topic: eq.question.topic,
-    content: eq.question.content,
+    contentHtml: renderMathToHtml(eq.question.content),
     hasImage: Boolean(eq.question.imageUrl),
     deleted: eq.question.deletedAt !== null,
   }));

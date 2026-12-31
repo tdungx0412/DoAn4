@@ -1,18 +1,8 @@
 import * as z from "zod";
 import { parseVnDateTime } from "@/lib/datetime";
+import { MAX_ATTEMPTS, MAX_DURATION_MIN, MIN_DURATION_MIN, SHOW_ANSWERS, type ShowAnswersMode } from "@/lib/assignment-labels";
 
-export const SHOW_ANSWERS = ["AFTER_SUBMIT", "AFTER_CLOSE", "NEVER"] as const;
-export type ShowAnswersMode = (typeof SHOW_ANSWERS)[number];
-
-export const SHOW_ANSWERS_LABEL: Record<ShowAnswersMode, string> = {
-  AFTER_SUBMIT: "Ngay sau khi học sinh nộp bài",
-  AFTER_CLOSE: "Sau khi đóng bài giao",
-  NEVER: "Không hiện đáp án",
-};
-
-export const MIN_DURATION_MIN = 5;
-export const MAX_DURATION_MIN = 300;
-export const MAX_ATTEMPTS = 20;
+export * from "@/lib/assignment-labels";
 
 export type AssignmentInput = {
   examId: string;

@@ -15,7 +15,7 @@ import {
   TYPE_LABEL,
   type QuestionLevel,
   type QuestionType,
-} from "@/lib/question-schemas";
+} from "@/lib/question-labels";
 
 export type QuestionInitial = {
   subjectId: string;

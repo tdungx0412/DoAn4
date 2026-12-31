@@ -1,11 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useActionState } from "react";
 import { readQuestionFileAction } from "@/app/actions/question-import";
-import { DocImportPreview } from "@/components/doc-import-preview";
 import { inputClass } from "@/components/field";
 import { alertError, btnPrimary } from "@/components/ui";
+
+// Chỉ tải phần xem trước (kèm KaTeX) khi đã đọc xong file Word/PDF, không tải cùng trang.
+const DocImportPreview = dynamic(() => import("@/components/doc-import-preview").then((m) => m.DocImportPreview), {
+  loading: () => <p className="text-sm text-slate-600">Đang tải phần xem trước…</p>,
+});
 
 export function QuestionImportForm({ subjects }: { subjects: { id: string; name: string }[] }) {
   const [fileState, action, pending] = useActionState(readQuestionFileAction, undefined);
