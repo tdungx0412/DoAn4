@@ -70,6 +70,22 @@ describe("buildGradebook", () => {
 
   const members = [stu("a", "An"), stu("b", "Bình"), stu("c", "Chi")];
 
+  it("lượt bị hủy không tính điểm và không làm đổi trạng thái; chỉ có lượt hủy thì vẫn là chưa làm", () => {
+    const rows = buildGradebook(
+      members,
+      [],
+      [att("1", "a", 1, { status: "VOIDED", score: 9 }), att("2", "a", 2, { score: 4 }), att("3", "b", 1, { status: "VOIDED", score: 10 })],
+      "name",
+      NOW,
+    );
+    const a = rows.find((r) => r.student.id === "a")!;
+    const b = rows.find((r) => r.student.id === "b")!;
+    expect(a.best).toBe(4);
+    expect(a.attempts).toHaveLength(2); // lượt hủy vẫn hiện trong danh sách để giáo viên thấy
+    expect(b.best).toBeNull();
+    expect(b.state).toBe("NOT_STARTED");
+  });
+
   it("hiện cả học sinh trong lớp chưa làm bài", () => {
     const rows = buildGradebook(members, [], [att("1", "a", 1)], "name", NOW);
     expect(rows.map((r) => [r.student.id, r.state])).toEqual([

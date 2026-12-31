@@ -21,6 +21,8 @@ export async function getTeacherAttemptDetail(ownerId: string, assignmentId: str
     deadlineAt: true,
     score: true,
     tabLeaveCount: true,
+    voidedAt: true,
+    voidReason: true,
     questionOrder: true,
     studentId: true,
     student: { select: { id: true, name: true, email: true } },
@@ -73,7 +75,8 @@ export async function getTeacherAttemptDetail(ownerId: string, assignmentId: str
     }),
   ]);
 
-  const live = attempt.status === "IN_PROGRESS";
+  // Lượt chưa chốt hoặc đã bị hủy thì Answer không có điểm hợp lệ: chấm tạm tại chỗ (đúng hàm chấm điểm thật, không ghi CSDL).
+  const live = attempt.status !== "SUBMITTED";
   const rowById = new Map(rows.map((r) => [r.question.id, r]));
   const answerMap: Record<string, ReviewAnswer> = {};
   for (const a of answers) {
@@ -111,6 +114,8 @@ export async function getTeacherAttemptDetail(ownerId: string, assignmentId: str
       deadlineAt: attempt.deadlineAt,
       score: attempt.score,
       tabLeaveCount: attempt.tabLeaveCount,
+      voidedAt: attempt.voidedAt,
+      voidReason: attempt.voidReason,
     },
     answered: items.filter((i) => i.outcome !== "UNANSWERED").length,
     total: items.length,

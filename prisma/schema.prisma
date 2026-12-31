@@ -42,6 +42,8 @@ enum ShowAnswers {
 enum AttemptStatus {
   IN_PROGRESS
   SUBMITTED
+  // Giáo viên hủy lượt: không tính điểm, vẫn tính là đã dùng một lượt.
+  VOIDED
 }
 
 model User {
@@ -61,6 +63,7 @@ model User {
   memberships  ClassMember[]
   attempts     Attempt[]
   practiceAnswers PracticeAnswer[]
+  attemptGrants AttemptGrant[]
 }
 
 model Subject {
@@ -190,6 +193,7 @@ model Assignment {
   class    Class?    @relation(fields: [classId], references: [id])
   attempts Attempt[]
   practiceAnswers PracticeAnswer[]
+  attemptGrants AttemptGrant[]
 
   @@index([isPublic, isActive])
 }
@@ -208,6 +212,8 @@ model Attempt {
   // Lần làm thứ mấy của học sinh trong bài giao này (1, 2, 3...). Ràng buộc duy nhất bên dưới
   // chặn việc mở hai tab bấm bắt đầu cùng lúc để làm vượt số lần tối đa.
   attemptNo    Int           @default(1)
+  voidedAt     DateTime?
+  voidReason   String?       @db.VarChar(200)
 
   assignment Assignment @relation(fields: [assignmentId], references: [id])
   student    User       @relation(fields: [studentId], references: [id])
@@ -215,6 +221,22 @@ model Attempt {
 
   @@index([assignmentId, studentId])
   @@unique([assignmentId, studentId, attemptNo])
+}
+
+// Giáo viên cấp thêm cho RIÊNG một học sinh: số lượt cộng thêm và giờ đóng riêng (chỉ có tác dụng khi muộn hơn giờ đóng chung).
+model AttemptGrant {
+  id            String    @id @default(cuid())
+  assignmentId  String
+  studentId     String
+  extraAttempts Int       @default(0)
+  closeAt       DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
 }
 
 model Answer {

@@ -9,7 +9,7 @@ export type LeaderboardAttempt = {
   /** Chỉ dùng để xếp tên ổn định khi hòa mọi tiêu chí; không bao giờ đưa ra kết quả. */
   email: string;
   score: number | null;
-  status: "IN_PROGRESS" | "SUBMITTED";
+  status: "IN_PROGRESS" | "SUBMITTED" | "VOIDED";
   startedAt: Date;
   submittedAt: Date | null;
 };

@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { assignmentStatus } from "@/lib/assignment-status";
 import { studentAssignmentState } from "@/lib/student-assignment";
+import { applyGrant } from "@/lib/attempt-grant";
 
 /** Dữ liệu trang chủ giáo viên. Mọi truy vấn gắn teacherId/ownerId nên chỉ thấy dữ liệu của chính mình. */
 export async function getTeacherDashboard(teacherId: string, now: Date = new Date()) {
@@ -120,10 +121,12 @@ export async function getStudentDashboard(studentId: string, now: Date = new Dat
             exam: { select: { title: true } },
             class: { select: { id: true, name: true } },
             attempts: { where: { studentId }, select: { status: true, deadlineAt: true } },
+            attemptGrants: { where: { studentId }, select: { extraAttempts: true, closeAt: true } },
           },
         });
 
   const todo = assignments
+    .map(({ attemptGrants, ...a }) => applyGrant(a, attemptGrants[0]))
     .filter((a) => studentAssignmentState(a, a.attempts, now) === "TODO")
     .map((a) => ({
       id: a.id,

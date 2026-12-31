@@ -55,7 +55,8 @@ export function canRevealAnswers(mode: ShowAnswersMode, status: AssignmentStatus
  * Lượt đang làm dở không được tính, nếu không học sinh bấm "Làm lại" ở lượt cuối là coi như hết lượt
  * và mở được trang xem lại của lượt trước để thấy đáp án ngay trong lúc đang làm lượt cuối.
  */
-export function attemptsLeftForReview(maxAttempts: number, attempts: readonly { status: "IN_PROGRESS" | "SUBMITTED" }[]): number {
-  const submitted = attempts.filter((a) => a.status === "SUBMITTED").length;
-  return Math.max(0, maxAttempts - submitted);
+export function attemptsLeftForReview(maxAttempts: number, attempts: readonly { status: "IN_PROGRESS" | "SUBMITTED" | "VOIDED" }[]): number {
+  // Lượt bị giáo viên hủy cũng là lượt đã dùng (muốn cho làm lại thì giáo viên cấp thêm lượt).
+  const used = attempts.filter((a) => a.status !== "IN_PROGRESS").length;
+  return Math.max(0, maxAttempts - used);
 }

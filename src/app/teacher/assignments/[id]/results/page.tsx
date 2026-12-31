@@ -4,10 +4,13 @@ import { AppHeader } from "@/components/app-header";
 import { MathText } from "@/components/math-text";
 import { badge, badgeTone, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { requireRole } from "@/lib/dal";
-import { formatVn } from "@/lib/datetime";
+import { formatVn, toVnInput } from "@/lib/datetime";
 import { formatPoints } from "@/lib/format";
 import { getAssignmentResults } from "@/lib/gradebook";
+import { grantAttempts } from "@/app/actions/attempt-admin";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { GrantForm } from "@/components/attempt-admin-forms";
+import { listGrants } from "@/lib/attempt-admin";
 import { LeaderboardCard } from "@/components/leaderboard-card";
 import { STATUS_LABEL } from "@/lib/assignment-status";
 import { filterPending, formatRemaining, parseShow } from "@/lib/monitor";
@@ -37,7 +40,7 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
 
   // Chỉ trả về nếu đề của bài giao thuộc giáo viên này.
   // Hai truy vấn độc lập: chạy cùng lúc.
-  const [data, leaderboard] = await Promise.all([getAssignmentResults(user.id, id, sort), getLeaderboardForTeacher(user.id, id)]);
+  const [data, leaderboard, grants] = await Promise.all([getAssignmentResults(user.id, id, sort), getLeaderboardForTeacher(user.id, id), listGrants(user.id, id)]);
   if (!data) notFound();
 
   const { assignment: a, rows, counts, summary, histogram, questions } = data;
@@ -200,6 +203,12 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                         </td>
                         <td className="py-3 pr-3 text-lg font-bold">{r.best === null ? "—" : formatPoints(r.best)}</td>
                         <td className="py-3">
+                          {grants.get(r.student.id) && (
+                            <p className="mb-1 text-xs text-slate-600">
+                              Đã cấp riêng: +{grants.get(r.student.id)!.extraAttempts} lượt
+                              {grants.get(r.student.id)!.closeAt && ` · đóng riêng ${formatVn(grants.get(r.student.id)!.closeAt!)}`}
+                            </p>
+                          )}
                           {r.attempts.length === 0 ? (
                             <span className="text-slate-500">Chưa làm{a.closeAt ? ` · hạn ${formatVn(a.closeAt)}` : ""}</span>
                           ) : (
@@ -207,7 +216,11 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                               {r.attempts.map((t) => (
                                 <li key={t.id}>
                                   <span className="font-medium">Lần {t.attemptNo}:</span>{" "}
-                                  {t.status === "SUBMITTED" ? (
+                                  {t.status === "VOIDED" ? (
+                                    <span className="text-red-700">
+                                      đã hủy{t.voidReason ? ` (${t.voidReason})` : ""}
+                                    </span>
+                                  ) : t.status === "SUBMITTED" ? (
                                     <>
                                       {t.score === null ? "—" : formatPoints(t.score)} điểm · {t.minutes} phút
                                       {t.submittedAt && <span className="text-slate-500"> · {formatVn(t.submittedAt)}</span>}
@@ -230,6 +243,15 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                               ))}
                             </ul>
                           )}
+                          <GrantForm
+                            action={grantAttempts.bind(null, a.id)}
+                            studentId={r.student.id}
+                            studentName={r.student.name}
+                            defaults={{
+                              extraAttempts: grants.get(r.student.id)?.extraAttempts ?? 0,
+                              closeAt: grants.get(r.student.id)?.closeAt ? toVnInput(grants.get(r.student.id)!.closeAt!) : "",
+                            }}
+                          />
                         </td>
                       </tr>
                     ))}

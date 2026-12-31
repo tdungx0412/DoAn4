@@ -54,6 +54,7 @@ export default async function StudentClassPage({ params }: PageProps<"/student/c
               const state = studentAssignmentState(a, a.attempts, now);
               const resumable = a.attempts.find((t) => t.status === "IN_PROGRESS" && now < t.deadlineAt);
               const finished = a.attempts.filter((t) => t.status === "SUBMITTED");
+              const voidedCount = a.attempts.filter((t) => t.status === "VOIDED").length;
 
               return (
                 <li key={a.id} className={`${card} space-y-3`}>
@@ -69,6 +70,12 @@ export default async function StudentClassPage({ params }: PageProps<"/student/c
                     {a.closeAt && ` · Đóng lúc ${formatVn(a.closeAt)}`}
                     {state === "SCHEDULED" && a.openAt && ` · Mở lúc ${formatVn(a.openAt)}`}
                   </p>
+
+                  {voidedCount > 0 && (
+                    <p className="text-sm text-red-700">
+                      {voidedCount} lượt làm đã bị giáo viên hủy (không tính điểm, vẫn tính là đã dùng lượt). Cần làm lại thì hỏi giáo viên.
+                    </p>
+                  )}
 
                   {finished.length > 0 && (
                     <ul className="flex flex-wrap gap-2">

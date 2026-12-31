@@ -12,7 +12,7 @@ export type PracticeExamRow = {
   /** Đề đang mở. Đề tạm đóng chỉ hiện cho học sinh đã từng làm hoặc luyện (để thấy lại kết quả cũ), không cho làm tiếp. */
   isActive: boolean;
 };
-export type StudentAttemptRow = { assignmentId: string; status: "IN_PROGRESS" | "SUBMITTED"; score: number | null; deadlineAt: Date };
+export type StudentAttemptRow = { assignmentId: string; status: "IN_PROGRESS" | "SUBMITTED" | "VOIDED"; score: number | null; deadlineAt: Date };
 export type PracticeExamCard = PracticeExamRow & {
   attemptsUsed: number;
   /** Điểm cao nhất trong các lượt đã nộp (điểm đại diện, như bảng điểm), chưa nộp lượt nào thì null. */

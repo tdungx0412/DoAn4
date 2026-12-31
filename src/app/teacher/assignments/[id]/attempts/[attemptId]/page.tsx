@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { extendAttempt, voidAttemptAction } from "@/app/actions/attempt-admin";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { ExtendForm, VoidForm } from "@/components/attempt-admin-forms";
+import { isExpired } from "@/lib/attempt-rules";
 import { ReviewItemView } from "@/components/review-item";
 import { badge, badgeTone, btnSecondary, card } from "@/components/ui";
 import { requireRole } from "@/lib/dal";
@@ -21,6 +24,7 @@ export default async function TeacherAttemptPage({ params }: PageProps<"/teacher
   if (!data) notFound();
   const { student, attempt, items, siblings } = data;
   const live = attempt.status === "IN_PROGRESS";
+  const voided = attempt.status === "VOIDED";
   const now = new Date();
 
   return (
@@ -41,13 +45,13 @@ export default async function TeacherAttemptPage({ params }: PageProps<"/teacher
         <section aria-label="Thông tin lượt làm" className={`${card} space-y-3`}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">Lần làm {attempt.attemptNo}</span>
-            <span className={`${badge} ${live ? badgeTone.blue : badgeTone.green}`}>{live ? "Đang làm" : "Đã nộp"}</span>
+            <span className={`${badge} ${voided ? badgeTone.red : live ? badgeTone.blue : badgeTone.green}`}>{voided ? "Đã hủy" : live ? "Đang làm" : "Đã nộp"}</span>
             {live && <span className="text-sm text-slate-600">{formatRemaining(attempt.deadlineAt, now)}</span>}
           </div>
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-slate-600">Điểm</dt>
-              <dd className="text-lg font-bold">{live ? "Chưa chốt" : `${formatPoints(attempt.score ?? 0)} / 10`}</dd>
+              <dd className="text-lg font-bold">{voided ? "Không tính điểm" : live ? "Chưa chốt" : `${formatPoints(attempt.score ?? 0)} / 10`}</dd>
             </div>
             <div>
               <dt className="text-slate-600">Đã trả lời</dt>
@@ -60,8 +64,8 @@ export default async function TeacherAttemptPage({ params }: PageProps<"/teacher
               <dd>{formatVn(attempt.startedAt)}</dd>
             </div>
             <div>
-              <dt className="text-slate-600">{live ? "Hạn nộp" : "Nộp lúc"}</dt>
-              <dd>{formatVn(live ? attempt.deadlineAt : (attempt.submittedAt ?? attempt.deadlineAt))}</dd>
+              <dt className="text-slate-600">{attempt.submittedAt ? "Nộp lúc" : "Hạn nộp"}</dt>
+              <dd>{formatVn(attempt.submittedAt ?? attempt.deadlineAt)}</dd>
             </div>
             <div>
               <dt className="text-slate-600">Số lần rời tab</dt>
@@ -91,6 +95,20 @@ export default async function TeacherAttemptPage({ params }: PageProps<"/teacher
             </div>
           )}
         </section>
+
+        {voided && (
+          <p role="status" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            Lượt này đã bị hủy{attempt.voidedAt ? ` lúc ${formatVn(attempt.voidedAt)}` : ""}. Lý do: {attempt.voidReason ?? "—"}. Điểm từng câu bên dưới chỉ để tham khảo, không được tính.
+          </p>
+        )}
+
+        {!voided && (
+          <section aria-label="Thao tác của giáo viên" className={`${card} space-y-5`}>
+            <h2 className="text-lg font-semibold">Thao tác</h2>
+            {live && !isExpired(attempt.deadlineAt, now) && <ExtendForm action={extendAttempt.bind(null, id, attempt.id)} />}
+            <VoidForm action={voidAttemptAction.bind(null, id, attempt.id)} />
+          </section>
+        )}
 
         {items.map((item, i) => (
           <div key={item.questionId} className={card}>

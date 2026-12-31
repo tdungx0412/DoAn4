@@ -16,6 +16,7 @@ import { gradeAttempt, type GradingAnswer, type GradingQuestion } from "@/lib/gr
 import { isValidCodeFormat, normalizeCode } from "@/lib/class-code";
 import { assignmentStatus, type AssignmentStatus } from "@/lib/assignment-status";
 import { seededShuffle } from "@/lib/shuffle";
+import { applyGrant } from "@/lib/attempt-grant";
 
 // Mọi hàm ở đây nhận studentId đã được xác thực ở lớp Server Action và luôn gắn studentId vào truy vấn,
 // nên học sinh chỉ chạm được vào lượt làm của chính mình.
@@ -114,7 +115,7 @@ export type StartResult =
   | { ok: false; reason: DenyReason | "NOT_FOUND" | "EMPTY_EXAM"; message: string };
 
 export async function startAttempt(studentId: string, assignmentId: string, now: Date = new Date()): Promise<StartResult> {
-  const assignment = await db.assignment.findUnique({
+  const base = await db.assignment.findUnique({
     where: { id: assignmentId },
     select: {
       id: true,
@@ -126,9 +127,13 @@ export async function startAttempt(studentId: string, assignmentId: string, now:
       durationMin: true,
       shuffleQuestions: true,
       exam: { select: { questions: { orderBy: { position: "asc" }, select: { questionId: true } } } },
+      // Giáo viên có thể cấp thêm lượt / giờ đóng riêng cho đúng học sinh này.
+      attemptGrants: { where: { studentId }, select: { extraAttempts: true, closeAt: true } },
     },
   });
-  if (!assignment) return { ok: false, reason: "NOT_FOUND", message: "Không tìm thấy bài." };
+  if (!base) return { ok: false, reason: "NOT_FOUND", message: "Không tìm thấy bài." };
+  const { attemptGrants, ...rest } = base;
+  const assignment = applyGrant(rest, attemptGrants[0]);
   if (assignment.exam.questions.length === 0) {
     return { ok: false, reason: "EMPTY_EXAM", message: "Đề này chưa có câu hỏi." };
   }
@@ -271,6 +276,8 @@ export async function submitAttempt(studentId: string, attemptId: string, now: D
 export type LoadAttemptResult =
   | { kind: "not-found" }
   | { kind: "submitted" }
+  /** Giáo viên đã hủy lượt này. */
+  | { kind: "voided"; reason: string | null; assignmentId: string }
   | { kind: "in-progress"; view: AttemptView };
 
 export async function loadAttemptView(studentId: string, attemptId: string, now: Date = new Date()): Promise<LoadAttemptResult> {
@@ -282,11 +289,14 @@ export async function loadAttemptView(studentId: string, attemptId: string, now:
       startedAt: true,
       deadlineAt: true,
       questionOrder: true,
+      voidReason: true,
+      assignmentId: true,
       assignment: { select: { examId: true, durationMin: true, shuffleOptions: true, exam: { select: { title: true } } } },
       answers: { select: { questionId: true, selected: true, textAnswer: true } },
     },
   });
   if (!attempt) return { kind: "not-found" };
+  if (attempt.status === "VOIDED") return { kind: "voided", reason: attempt.voidReason, assignmentId: attempt.assignmentId };
   if (attempt.status === "SUBMITTED") return { kind: "submitted" };
   if (isExpired(attempt.deadlineAt, now)) {
     await finalizeAttempt(attemptId, now);
@@ -374,6 +384,11 @@ export async function getAttemptResult(studentId: string, attemptId: string, now
     },
   });
   if (!full || full.submittedAt === null) return null;
+  const grant = await db.attemptGrant.findUnique({
+    where: { assignmentId_studentId: { assignmentId: full.assignmentId, studentId } },
+    select: { extraAttempts: true, closeAt: true },
+  });
+  const effective = applyGrant(full.assignment, grant);
 
   const attemptsUsed = await db.attempt.count({ where: { assignmentId: full.assignmentId, studentId } });
   return {
@@ -381,7 +396,7 @@ export async function getAttemptResult(studentId: string, attemptId: string, now
     assignmentId: full.assignmentId,
     title: full.assignment.exam.title,
     attemptNo: full.attemptNo,
-    maxAttempts: full.assignment.maxAttempts,
+    maxAttempts: effective.maxAttempts,
     attemptsUsed,
     score: full.score ?? 0,
     correctCount: full.answers.filter((a) => a.isCorrect === true).length,
@@ -389,7 +404,7 @@ export async function getAttemptResult(studentId: string, attemptId: string, now
     answeredCount: full.answers.filter((a) => a.selected !== null || (a.textAnswer ?? "").trim() !== "").length,
     startedAt: full.startedAt,
     submittedAt: full.submittedAt,
-    assignmentOpen: assignmentStatus(full.assignment, now) === "OPEN",
+    assignmentOpen: assignmentStatus(effective, now) === "OPEN",
     isPublic: full.assignment.isPublic,
   };
 }
@@ -436,7 +451,7 @@ export async function getJoinInfo(studentId: string, rawCode: string, now: Date 
   const code = normalizeCode(rawCode);
   if (!isValidCodeFormat(code)) return { kind: "not-found" };
 
-  const a = await db.assignment.findUnique({
+  const found = await db.assignment.findUnique({
     where: { code },
     select: {
       id: true,
@@ -448,9 +463,12 @@ export async function getJoinInfo(studentId: string, rawCode: string, now: Date 
       durationMin: true,
       class: { select: { name: true } },
       exam: { select: { title: true, subject: { select: { name: true } }, _count: { select: { questions: true } } } },
+      attemptGrants: { where: { studentId }, select: { extraAttempts: true, closeAt: true } },
     },
   });
-  if (!a) return { kind: "not-found" };
+  if (!found) return { kind: "not-found" };
+  const { attemptGrants, ...rest } = found;
+  const a = applyGrant(rest, attemptGrants[0]);
 
   const membership = a.classId
     ? ((await db.classMember.findUnique({ where: { classId_studentId: { classId: a.classId, studentId } }, select: { status: true } }))?.status ?? null)

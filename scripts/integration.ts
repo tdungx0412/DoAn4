@@ -23,6 +23,7 @@ import { readFileSync } from "node:fs";
 import { consumeResetToken, issueResetToken } from "../src/lib/password-reset-db";
 import { deleteAssignmentIfEmpty, updateAssignmentWindow } from "../src/lib/assignments";
 import { getTeacherAttemptDetail } from "../src/lib/attempt-detail";
+import { extendAttemptDeadline, listGrants, setStudentGrant, voidAttempt } from "../src/lib/attempt-admin";
 import { hashResetToken, isSessionRevoked } from "../src/lib/password-reset";
 import { readDocxParagraphs } from "../src/lib/doc-import/docx-reader";
 import { buildDocPreview, confirmDocImport } from "../src/lib/doc-import/import-service";
@@ -500,6 +501,102 @@ async function main() {
   check("sau khi nộp: điểm đã chốt và khớp chấm lại", doneDetail?.attempt.status === "SUBMITTED" && doneDetail.attempt.score === 2.5 && doneDetail.items.find((i) => i.questionId === q1.id)?.outcome === "CORRECT", doneDetail?.attempt);
   const doneRows = await getAssignmentResults(t1.id, AM.id);
   check("bảng điểm: lượt đã nộp không còn 'answered'", doneRows?.rows.find((r) => r.student.id === s6.id)?.attempts[0]?.answered === null);
+
+  // ===== Cấp thêm lượt, cộng phút, hủy lượt =====
+  console.log("Cấp thêm lượt, cộng phút, hủy lượt...");
+  {
+  const T0 = new Date();
+  const CLOSE = new Date(T0.getTime() + 3_600_000);
+  const AG = await mkA("HHHHG1", { classId: cls.id, maxAttempts: 1, closeAt: CLOSE });
+  const g1 = await startAttempt(s5.id, AG.id, T0);
+  await submitAttempt(s5.id, g1.ok ? g1.attemptId : "", T0);
+  check("cấp lượt: hết lượt thì bị chặn", !(await startAttempt(s5.id, AG.id, T0)).ok);
+  check("cấp lượt: giáo viên khác không cấp được", (await setStudentGrant(t2.id, AG.id, { studentId: s5.id, extraAttempts: 1, closeAt: null })) === "not_found");
+  check("cấp lượt: học sinh chờ duyệt không cấp được", (await setStudentGrant(t1.id, AG.id, { studentId: s2.id, extraAttempts: 1, closeAt: null })) === "student_not_found");
+  check("cấp lượt: người ngoài lớp không cấp được", (await setStudentGrant(t1.id, AG.id, { studentId: s6.id, extraAttempts: 1, closeAt: null })) === "student_not_found");
+  check("cấp lượt: lưu được", (await setStudentGrant(t1.id, AG.id, { studentId: s5.id, extraAttempts: 1, closeAt: null })) === "saved");
+  const g2 = await startAttempt(s5.id, AG.id, T0);
+  check("cấp lượt: được làm lượt thứ 2 sau khi cấp", g2.ok && !g2.resumed);
+  check("cấp lượt: lượt thứ 3 vẫn bị chặn", (await submitAttempt(s5.id, g2.ok ? g2.attemptId : "", T0)).ok && !(await startAttempt(s5.id, AG.id, T0)).ok);
+  check("cấp lượt: chỉ riêng em được cấp (em khác trong lớp không có thêm)", (await startAttempt(s1.id, AG.id, T0)).ok && !(await (async () => { const r = await startAttempt(s1.id, AG.id, T0); return r.ok && !r.resumed; })()));
+  const LATE = new Date(CLOSE.getTime() + 600_000);
+  check("bài đã đóng: không cấp giờ riêng thì không bắt đầu được", !(await startAttempt(s5.id, AG.id, LATE)).ok);
+  const CLOSE2 = new Date(CLOSE.getTime() + 7_200_000);
+  await setStudentGrant(t1.id, AG.id, { studentId: s5.id, extraAttempts: 2, closeAt: CLOSE2 });
+  const g3 = await startAttempt(s5.id, AG.id, LATE);
+  check("bài đã đóng: có giờ đóng riêng thì làm được", g3.ok);
+  const g3a = g3.ok ? await db.attempt.findUniqueOrThrow({ where: { id: g3.attemptId } }) : null;
+  check("giờ đóng riêng: hạn nộp tính theo thời gian làm bài", g3a?.deadlineAt.getTime() === LATE.getTime() + 45 * 60_000, g3a?.deadlineAt);
+  check("giờ đóng riêng: em khác vẫn bị chặn khi bài đã đóng", (await startAttempt(s1.id, AG.id, LATE)).ok === false);
+  const grants = await listGrants(t1.id, AG.id);
+  check("danh sách cấp riêng đúng", grants.get(s5.id)?.extraAttempts === 2 && grants.size === 1);
+  check("bỏ phần cấp thêm: xóa bản ghi", (await setStudentGrant(t1.id, AG.id, { studentId: s5.id, extraAttempts: 0, closeAt: null })) === "cleared" && (await db.attemptGrant.count({ where: { assignmentId: AG.id } })) === 0);
+
+  // Cộng phút cho lượt đang làm
+  const AE = await mkA("HHHHE1");
+  const e1 = await startAttempt(s6.id, AE.id, T0);
+  const eAtt = e1.ok ? e1.attemptId : "";
+  const before = (await db.attempt.findUniqueOrThrow({ where: { id: eAtt } })).deadlineAt;
+  const ext = await extendAttemptDeadline(t1.id, AE.id, eAtt, 10, T0);
+  check("cộng phút: hạn nộp tăng đúng 10 phút", ext.kind === "ok" && ext.deadlineAt.getTime() === before.getTime() + 600_000, ext);
+  check("cộng phút: giáo viên khác không cộng được", (await extendAttemptDeadline(t2.id, AE.id, eAtt, 10, T0)).kind === "not_found");
+  check("cộng phút: sai bài giao thì không thấy", (await extendAttemptDeadline(t1.id, AG.id, eAtt, 10, T0)).kind === "not_found");
+  const afterExp = new Date(before.getTime() + 600_000 + 60_000);
+  check("cộng phút: lượt đã quá hạn hẳn thì không gia hạn", (await extendAttemptDeadline(t1.id, AE.id, eAtt, 10, afterExp)).kind === "not_in_progress");
+  await submitAttempt(s6.id, eAtt, T0);
+  check("cộng phút: lượt đã nộp thì không gia hạn", (await extendAttemptDeadline(t1.id, AE.id, eAtt, 10, T0)).kind === "not_in_progress");
+
+  // Hủy lượt
+  const AV = await mkA("HHHHV1", { maxAttempts: 2 });
+  const v1 = await startAttempt(s3.id, AV.id, T0);
+  const vAtt = v1.ok ? v1.attemptId : "";
+  await saveAnswer(s3.id, vAtt, q1.id, idOf(q1, "B"), T0);
+  check("hủy: giáo viên khác không hủy được", (await voidAttempt(t2.id, AV.id, vAtt, "x")) === "not_found");
+  check("hủy: sai bài giao thì không thấy", (await voidAttempt(t1.id, AE.id, vAtt, "x")) === "not_found");
+  check("hủy lượt đang làm", (await voidAttempt(t1.id, AV.id, vAtt, "Rời tab nhiều lần", T0)) === "voided");
+  const vRow = await db.attempt.findUniqueOrThrow({ where: { id: vAtt } });
+  check("hủy: ghi trạng thái, lý do, bỏ điểm", vRow.status === "VOIDED" && vRow.voidReason === "Rời tab nhiều lần" && vRow.score === null && vRow.voidedAt !== null);
+  check("hủy hai lần: báo đã hủy", (await voidAttempt(t1.id, AV.id, vAtt, "y")) === "already_voided");
+  const vSave = await saveAnswer(s3.id, vAtt, q4.id, idOf(q4, "C"), T0);
+  check("hủy: học sinh không lưu thêm đáp án được", !vSave.ok);
+  check("hủy: không nộp được (nộp không đổi trạng thái)", (await submitAttempt(s3.id, vAtt, T0)).ok && (await db.attempt.findUniqueOrThrow({ where: { id: vAtt } })).status === "VOIDED");
+  const vView = await loadAttemptView(s3.id, vAtt, T0);
+  check("hủy: học sinh mở lượt thấy thông báo hủy kèm lý do", vView.kind === "voided" && vView.reason === "Rời tab nhiều lần");
+  check("hủy: không có kết quả / xem lại / điểm", (await getAttemptResult(s3.id, vAtt, T0)) === null && (await getAttemptReview(s3.id, vAtt, T0)).kind === "not-found");
+  const v2 = await startAttempt(s3.id, AV.id, T0);
+  check("hủy: vẫn còn lượt thì làm lượt mới được (lượt hủy tính là đã dùng)", v2.ok && !v2.resumed);
+  await submitAttempt(s3.id, v2.ok ? v2.attemptId : "", T0);
+  check("hủy: lượt bị hủy đã dùng một lượt nên hết lượt", !(await startAttempt(s3.id, AV.id, T0)).ok);
+  const vRes = await getAssignmentResults(t1.id, AV.id, "name", T0);
+  const vS3 = vRes?.rows.find((r) => r.student.id === s3.id);
+  check("hủy: bảng điểm giữ cả hai lượt, chỉ lượt không hủy có điểm", vS3?.attempts.length === 2 && vS3.attempts[0].status === "VOIDED" && vS3.attempts[0].voidReason === "Rời tab nhiều lần" && vS3.best === (await db.attempt.findFirstOrThrow({ where: { assignmentId: AV.id, studentId: s3.id, attemptNo: 2 } })).score);
+  check("hủy: số lượt đã nộp chỉ đếm lượt không hủy", vRes?.counts.submittedAttempts === 1, vRes?.counts);
+  const vDetail = await getTeacherAttemptDetail(t1.id, AV.id, vAtt, T0);
+  check("hủy: giáo viên vẫn xem được bài đã hủy (kèm lý do)", vDetail?.attempt.status === "VOIDED" && vDetail.attempt.voidReason === "Rời tab nhiều lần" && vDetail.items.find((i) => i.questionId === q1.id)?.outcome === "CORRECT");
+
+  // Hủy lượt đã nộp: điểm biến khỏi mọi thống kê và bảng xếp hạng
+  const AV2 = await mkA("HHHHV2", { maxAttempts: 1, showLeaderboard: true });
+  const w1 = await startAttempt(s4.id, AV2.id, T0);
+  const wAtt = w1.ok ? w1.attemptId : "";
+  await saveAnswer(s4.id, wAtt, q1.id, idOf(q1, "B"), T0);
+  await submitAttempt(s4.id, wAtt, T0);
+  check("hủy lượt đã nộp: có điểm trước khi hủy", ((await getAssignmentResults(t1.id, AV2.id, "name", T0))?.summary.count ?? 0) === 1);
+  check("hủy lượt đã nộp: thành công", (await voidAttempt(t1.id, AV2.id, wAtt, "Gian lận", T0)) === "voided");
+  const wRes = await getAssignmentResults(t1.id, AV2.id, "name", T0);
+  check("hủy lượt đã nộp: biến khỏi thống kê điểm", wRes?.summary.count === 0 && wRes.counts.submittedAttempts === 0 && wRes.rows[0]?.best === null, wRes?.summary);
+  const wBoard = await getLeaderboardForTeacher(t1.id, AV2.id);
+  check("hủy lượt đã nộp: biến khỏi bảng xếp hạng", (wBoard?.board.top.length ?? 0) === 0, wBoard?.board);
+  check("hủy lượt đã nộp: học sinh không xem lại được", (await getReviewAccess(s4.id, wAtt, T0)) === null && (await getAttemptResult(s4.id, wAtt, T0)) === null);
+
+  // Nộp và hủy cùng lúc: dù thứ tự nào, kết quả cuối luôn là đã hủy, không điểm
+  const AV4 = await mkA("HHHHV4", { maxAttempts: 1 });
+  const rr = await startAttempt(s6.id, AV4.id, T0);
+  const rrAtt = rr.ok ? rr.attemptId : "";
+  await saveAnswer(s6.id, rrAtt, q1.id, idOf(q1, "B"), T0);
+  await Promise.all([submitAttempt(s6.id, rrAtt, T0), voidAttempt(t1.id, AV4.id, rrAtt, "Đua nhau", T0)]);
+  const rrRow = await db.attempt.findUniqueOrThrow({ where: { id: rrAtt } });
+  check("nộp và hủy cùng lúc: cuối cùng là đã hủy, không điểm", rrRow.status === "VOIDED" && rrRow.score === null, rrRow);
+  }
 
   // ===== Sửa và xóa bài giao =====
   console.log("Sửa và xóa bài giao...");

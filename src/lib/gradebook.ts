@@ -95,6 +95,7 @@ export async function getAssignmentResults(
         submittedAt: true,
         deadlineAt: true,
         tabLeaveCount: true,
+        voidReason: true,
         student: { select: { id: true, name: true, email: true } },
       },
     }),

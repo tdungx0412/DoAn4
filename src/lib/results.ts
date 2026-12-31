@@ -43,9 +43,14 @@ type AnswersVisibilityMode = Parameters<typeof answersVisibility>[0];
 /** Quyền xem đáp án của một lượt: cần biết trạng thái bài và số lượt học sinh còn được làm. */
 async function visibilityFor(studentId: string, attempt: AttemptForVisibility, now: Date): Promise<AnswersVisibility> {
   // Chỉ lượt đã nộp là "đã dùng xong" (xem attemptsLeftForReview): lượt đang làm dở chưa tính.
-  const mine = await db.attempt.findMany({ where: { assignmentId: attempt.assignmentId, studentId }, select: { status: true } });
+  const [mine, grant] = await Promise.all([
+    db.attempt.findMany({ where: { assignmentId: attempt.assignmentId, studentId }, select: { status: true } }),
+    db.attemptGrant.findUnique({ where: { assignmentId_studentId: { assignmentId: attempt.assignmentId, studentId } }, select: { extraAttempts: true } }),
+  ]);
   const status = assignmentStatus(attempt.assignment, now);
-  return answersVisibility(attempt.assignment.showAnswers, status, attemptsLeftForReview(attempt.assignment.maxAttempts, mine), attempt.assignment.isPublic);
+  // Số lượt tối đa của riêng học sinh này (giáo viên có thể đã cấp thêm). Giờ đóng riêng KHÔNG đổi trạng thái "đã đóng" của bài.
+  const maxAttempts = attempt.assignment.maxAttempts + (grant?.extraAttempts ?? 0);
+  return answersVisibility(attempt.assignment.showAnswers, status, attemptsLeftForReview(maxAttempts, mine), attempt.assignment.isPublic);
 }
 
 /** Học sinh được xem đáp án của lượt đã nộp này chưa (chưa nộp hoặc không phải của mình thì trả null). */
@@ -67,7 +72,7 @@ export type ReviewResult =
  */
 export async function getAttemptReview(studentId: string, attemptId: string, now: Date = new Date()): Promise<ReviewResult> {
   let attempt = await db.attempt.findFirst({ where: { id: attemptId, studentId }, select: attemptSelect });
-  if (!attempt) return { kind: "not-found" };
+  if (!attempt || attempt.status === "VOIDED") return { kind: "not-found" };
 
   if (attempt.status === "IN_PROGRESS") {
     if (!isExpired(attempt.deadlineAt, now)) return { kind: "in-progress" };

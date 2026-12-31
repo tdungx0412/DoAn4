@@ -74,12 +74,14 @@ export type GradebookAttempt = {
   id: string;
   studentId: string;
   attemptNo: number;
-  status: "IN_PROGRESS" | "SUBMITTED";
+  status: "IN_PROGRESS" | "SUBMITTED" | "VOIDED";
   score: number | null;
   startedAt: Date;
   submittedAt: Date | null;
   deadlineAt: Date;
   tabLeaveCount: number;
+  /** Lý do giáo viên hủy lượt (chỉ có khi status = VOIDED). */
+  voidReason?: string | null;
 };
 
 export type GradebookState = "NOT_STARTED" | "IN_PROGRESS" | "SUBMITTED";
@@ -105,7 +107,7 @@ export function buildGradebook(
   const byId = new Map<string, GradebookStudent>();
   for (const s of [...students, ...extraStudents]) if (!byId.has(s.id)) byId.set(s.id, s);
 
-  const best = bestScorePerStudent(attempts);
+  const best = bestScorePerStudent(attempts.filter((a) => a.status !== "VOIDED"));
 
   const rows: GradebookRow[] = [...byId.values()].map((student) => {
     const mine = attempts
@@ -118,7 +120,7 @@ export function buildGradebook(
 
     const live = mine.some((a) => a.status === "IN_PROGRESS" && now < a.deadlineAt);
     const done = mine.some((a) => a.status === "SUBMITTED");
-    const state: GradebookState = live ? "IN_PROGRESS" : done ? "SUBMITTED" : mine.length > 0 ? "IN_PROGRESS" : "NOT_STARTED";
+    const state: GradebookState = live ? "IN_PROGRESS" : done ? "SUBMITTED" : mine.some((a) => a.status === "IN_PROGRESS") ? "IN_PROGRESS" : "NOT_STARTED";
     return { student, attempts: mine, best: best.get(student.id) ?? null, state };
   });
 
@@ -265,7 +267,7 @@ export type ClassGradebook = {
 export function buildClassGradebook(
   students: readonly GradebookStudent[],
   assignments: readonly ClassAssignmentColumn[],
-  attempts: readonly { assignmentId: string; studentId: string; score: number | null; status: "IN_PROGRESS" | "SUBMITTED" }[],
+  attempts: readonly { assignmentId: string; studentId: string; score: number | null; status: "IN_PROGRESS" | "SUBMITTED" | "VOIDED" }[],
 ): ClassGradebook {
   // điểm cao nhất theo từng cặp (bài giao, học sinh), chỉ tính lượt đã nộp
   const best = new Map<string, number>();

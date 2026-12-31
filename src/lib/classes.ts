@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { finalizeAttempt } from "@/lib/attempts";
 import { isExpired } from "@/lib/attempt-rules";
+import { applyGrant } from "@/lib/attempt-grant";
 
 /** Danh sách lớp của một giáo viên (chỉ lớp của chính họ). */
 export async function listTeacherClasses(teacherId: string, includeArchived = false) {
@@ -94,6 +95,7 @@ export async function getStudentClassDetail(studentId: string, classId: string, 
           orderBy: { attemptNo: "asc" },
           select: { id: true, status: true, score: true, attemptNo: true, deadlineAt: true },
         },
+        attemptGrants: { where: { studentId }, select: { extraAttempts: true, closeAt: true } },
       },
     });
 
@@ -106,5 +108,9 @@ export async function getStudentClassDetail(studentId: string, classId: string, 
     assignments = await load();
   }
 
-  return { class: membership.class, assignments };
+  // Điều kiện làm bài thực sự của học sinh này (giáo viên có thể đã cấp thêm lượt / giờ đóng riêng).
+  return {
+    class: membership.class,
+    assignments: assignments.map(({ attemptGrants, ...a }) => applyGrant(a, attemptGrants[0])),
+  };
 }

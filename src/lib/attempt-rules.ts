@@ -31,7 +31,7 @@ export function canKeepWorking(classId: string | null, membership: "APPROVED" | 
   return classId === null || membership === "APPROVED";
 }
 
-export type AttemptLite = { id: string; status: "IN_PROGRESS" | "SUBMITTED"; deadlineAt: Date };
+export type AttemptLite = { id: string; status: "IN_PROGRESS" | "SUBMITTED" | "VOIDED"; deadlineAt: Date };
 
 /**
  * Chia các lượt của một học sinh khi họ bấm "Bắt đầu":

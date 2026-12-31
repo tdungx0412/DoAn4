@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { answersVisibility, attemptsLeftForReview } from "./answer-visibility";
 
+describe("attemptsLeftForReview với lượt bị hủy", () => {
+  it("lượt bị hủy là lượt đã dùng", () => {
+    expect(attemptsLeftForReview(2, [{ status: "SUBMITTED" }, { status: "VOIDED" }])).toBe(0);
+    expect(attemptsLeftForReview(3, [{ status: "VOIDED" }, { status: "IN_PROGRESS" }])).toBe(2);
+  });
+});
+
 describe("attemptsLeftForReview", () => {
   it("lượt đang làm dở KHÔNG được tính là đã dùng xong (không mở đáp án khi đang làm lượt cuối)", () => {
     // Tối đa 2 lượt: đã nộp lượt 1, đang làm lượt 2.

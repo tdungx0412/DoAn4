@@ -7,6 +7,22 @@ const open = { isActive: true, openAt: null, closeAt: null, maxAttempts: 2 };
 const future = t("2026-12-10T01:00:00Z");
 const past = t("2026-12-09T00:00:00Z");
 
+describe("studentAssignmentState với lượt bị hủy", () => {
+  it("lượt bị hủy tính là đã dùng một lượt: hết lượt thì DONE", () => {
+    const attempts = [
+      { status: "VOIDED" as const, deadlineAt: future },
+      { status: "SUBMITTED" as const, deadlineAt: past },
+    ];
+    expect(studentAssignmentState(open, attempts, NOW)).toBe("DONE");
+  });
+  it("chỉ có lượt bị hủy, còn lượt, bài mở: làm lại được", () => {
+    expect(studentAssignmentState(open, [{ status: "VOIDED", deadlineAt: future }], NOW)).toBe("DONE_CAN_RETRY");
+  });
+  it("chỉ có lượt bị hủy, hết lượt: DONE", () => {
+    expect(studentAssignmentState({ ...open, maxAttempts: 1 }, [{ status: "VOIDED", deadlineAt: future }], NOW)).toBe("DONE");
+  });
+});
+
 describe("studentAssignmentState", () => {
   it("chưa làm, bài đang mở: cần làm", () => {
     expect(studentAssignmentState(open, [], NOW)).toBe("TODO");
