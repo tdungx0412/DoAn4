@@ -94,6 +94,44 @@ export function parseAssignmentForm(fd: FormData, now: Date = new Date()): Assig
   };
 }
 
+export type AssignmentEditInput = {
+  /** null = bỏ giới hạn giờ mở. */
+  openAt: Date | null;
+  /** null = không tự đóng. */
+  closeAt: Date | null;
+  maxAttempts: number;
+};
+export type AssignmentEditResult = { ok: true; data: AssignmentEditInput } | { ok: false; errors: AssignmentErrors };
+
+/**
+ * Sửa bài đã giao: CHỈ giờ mở, giờ đóng và số lần làm tối đa. Đề, lớp, thời gian làm bài, xáo trộn, chế độ hiện đáp án
+ * không đổi được (đổi sẽ làm lệch các lượt đang làm hoặc đã chấm), nên hàm này không đọc các trường đó từ form.
+ * Giờ đóng chỉ bắt buộc ở tương lai khi giáo viên ĐỔI nó: bài đã đóng vẫn sửa được số lần làm mà không đụng tới giờ đóng.
+ */
+export function parseAssignmentEditForm(fd: FormData, current: { closeAt: Date | null }, now: Date = new Date()): AssignmentEditResult {
+  const errors: AssignmentErrors = {};
+
+  const readDate = (key: string, label: string): Date | null => {
+    const raw = str(fd, key);
+    if (raw === "") return null;
+    const date = parseVnDateTime(raw);
+    if (!date) addError(errors, key, `${label} không hợp lệ.`);
+    return date;
+  };
+  const openAt = readDate("openAt", "Giờ mở");
+  const closeAt = readDate("closeAt", "Giờ đóng");
+
+  if (openAt && closeAt && closeAt <= openAt) addError(errors, "closeAt", "Giờ đóng phải sau giờ mở.");
+  // Giữ nguyên giờ đóng cũ (so theo phút, đúng độ chính xác của ô nhập) thì không kiểm tra "tương lai".
+  const unchanged = closeAt !== null && current.closeAt !== null && Math.floor(closeAt.getTime() / 60_000) === Math.floor(current.closeAt.getTime() / 60_000);
+  if (closeAt && !unchanged && closeAt <= now) addError(errors, "closeAt", "Giờ đóng phải ở tương lai.");
+
+  const maxAttempts = readInt(fd, "maxAttempts", 1, MAX_ATTEMPTS, "Số lần làm tối đa", errors);
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, data: { openAt, closeAt, maxAttempts } };
+}
+
 export const ExamSchema = z.object({
   title: z
     .string()

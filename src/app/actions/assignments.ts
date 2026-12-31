@@ -6,9 +6,11 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
 import { generateCode } from "@/lib/class-code";
 import { lockExamRow } from "@/lib/exam-lock";
-import { parseAssignmentForm, type AssignmentErrors } from "@/lib/assignment-schemas";
+import { parseAssignmentEditForm, parseAssignmentForm, type AssignmentErrors } from "@/lib/assignment-schemas";
+import { deleteAssignmentIfEmpty, getAssignment, updateAssignmentWindow } from "@/lib/assignments";
 
 export type AssignmentFormState = { errors?: AssignmentErrors; message?: string } | undefined;
+export type AssignmentEditState = { errors?: AssignmentErrors; message?: string; ok?: boolean } | undefined;
 
 function isUniqueViolation(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
@@ -94,4 +96,31 @@ export async function setLeaderboardVisible(assignmentId: string, visible: boole
   });
   revalidatePath(`/teacher/assignments/${assignmentId}`);
   revalidatePath(`/teacher/assignments/${assignmentId}/results`);
+}
+
+/** Sửa giờ mở, giờ đóng, số lần làm tối đa của bài đã giao (gia hạn bài). Không đổi được đề, lớp, thời gian làm bài. */
+export async function updateAssignment(assignmentId: string, _state: AssignmentEditState, formData: FormData): Promise<AssignmentEditState> {
+  const user = await requireRole("TEACHER");
+  const current = await getAssignment(user.id, assignmentId);
+  if (!current || current.isPublic) return { message: "Không tìm thấy bài giao." };
+
+  const parsed = parseAssignmentEditForm(formData, { closeAt: current.closeAt });
+  if (!parsed.ok) return { errors: parsed.errors };
+
+  if ((await updateAssignmentWindow(user.id, assignmentId, parsed.data)) !== "ok") return { message: "Không tìm thấy bài giao." };
+  revalidatePath(`/teacher/assignments/${assignmentId}`);
+  revalidatePath("/teacher/assignments");
+  revalidatePath("/student", "layout");
+  return { ok: true };
+}
+
+/** Xóa bài giao chưa có ai làm. Đã có lượt làm thì giữ nguyên và quay về trang bài giao (chỉ đóng bài được). */
+export async function deleteAssignment(assignmentId: string) {
+  const user = await requireRole("TEACHER");
+  const result = await deleteAssignmentIfEmpty(user.id, assignmentId);
+  revalidatePath("/teacher/assignments");
+  revalidatePath("/teacher/exams");
+  revalidatePath("/student", "layout");
+  if (result === "deleted" || result === "not_found") redirect("/teacher/assignments");
+  redirect(`/teacher/assignments/${assignmentId}`);
 }

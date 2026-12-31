@@ -21,6 +21,7 @@ import { answerPracticeQuestion, getLearnSession, resetLearnProgress } from "../
 import { getPracticeCatalog } from "../src/lib/practice";
 import { readFileSync } from "node:fs";
 import { consumeResetToken, issueResetToken } from "../src/lib/password-reset-db";
+import { deleteAssignmentIfEmpty, updateAssignmentWindow } from "../src/lib/assignments";
 import { hashResetToken, isSessionRevoked } from "../src/lib/password-reset";
 import { readDocxParagraphs } from "../src/lib/doc-import/docx-reader";
 import { buildDocPreview, confirmDocImport } from "../src/lib/doc-import/import-service";
@@ -469,6 +470,41 @@ async function main() {
   const dr9 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: false, examTitle: "", items: [fresh(5), { ...fresh(5), number: 9 }] });
   check("gửi lên hai câu trùng hệt (nội dung và phương án): từ chối, báo câu sau", !dr9.ok && dr9.errors?.[0]?.number === 9 && (await countQ(t1.id)) === t1Mid, dr9);
   check("câu 14 và 83 của file mẫu cùng lời dẫn, khác phương án: không bị coi là trùng", pv1.questions[82].flags.length === 0 && pv1.questions[82].answer === "C");
+
+  // ===== Sửa và xóa bài giao =====
+  console.log("Sửa và xóa bài giao...");
+  const AX = await mkA("HHHHX1");
+  const newClose = new Date(Date.now() + 5 * 86_400_000);
+  check("giáo viên sửa giờ đóng và số lần làm của bài mình", (await updateAssignmentWindow(t1.id, AX.id, { openAt: null, closeAt: newClose, maxAttempts: 4 })) === "ok");
+  const axRow = await db.assignment.findUniqueOrThrow({ where: { id: AX.id } });
+  check("giá trị mới được lưu, các trường khác giữ nguyên", axRow.maxAttempts === 4 && axRow.closeAt?.getTime() === newClose.getTime() && axRow.openAt === null && axRow.durationMin === 45 && axRow.examId === exam.id);
+  check("giáo viên khác không sửa được bài của người khác", (await updateAssignmentWindow(t2.id, AX.id, { openAt: null, closeAt: null, maxAttempts: 9 })) === "not_found" && (await db.assignment.findUniqueOrThrow({ where: { id: AX.id } })).maxAttempts === 4);
+  check("đề luyện tập công khai của kho đề không sửa được", (await updateAssignmentWindow(t1.id, AE.id, { openAt: null, closeAt: null, maxAttempts: 9 })) === "not_found");
+  check("bài không tồn tại: not_found", (await updateAssignmentWindow(t1.id, "khong-co", { openAt: null, closeAt: null, maxAttempts: 1 })) === "not_found");
+
+  // Gia hạn: bài đã đóng (quá giờ đóng) thì học sinh không vào được; sửa giờ đóng sang tương lai thì vào được.
+  const AZ = await mkA("HHHHZ1", { closeAt: new Date(Date.now() - 3_600_000) });
+  const zBefore = await startAttempt(s4.id, AZ.id);
+  check("bài đã quá giờ đóng: không bắt đầu được", !zBefore.ok, zBefore);
+  await updateAssignmentWindow(t1.id, AZ.id, { openAt: null, closeAt: new Date(Date.now() + 3_600_000), maxAttempts: 2 });
+  const zAfter = await startAttempt(s4.id, AZ.id);
+  check("sau khi gia hạn: bắt đầu được", zAfter.ok, zAfter);
+  check("bài đã có lượt làm: không xóa được, vẫn còn", (await deleteAssignmentIfEmpty(t1.id, AZ.id)) === "has_attempts" && (await db.assignment.count({ where: { id: AZ.id } })) === 1);
+  check("lượt làm của học sinh còn nguyên sau khi thử xóa", (await db.attempt.count({ where: { assignmentId: AZ.id } })) === 1);
+
+  check("giáo viên khác không xóa được bài của người khác", (await deleteAssignmentIfEmpty(t2.id, AX.id)) === "not_found" && (await db.assignment.count({ where: { id: AX.id } })) === 1);
+  check("đề luyện tập công khai không xóa được", (await deleteAssignmentIfEmpty(t1.id, AE.id)) !== "deleted" && (await db.assignment.count({ where: { id: AE.id } })) === 1);
+  check("bài chưa có ai làm: xóa được", (await deleteAssignmentIfEmpty(t1.id, AX.id)) === "deleted" && (await db.assignment.count({ where: { id: AX.id } })) === 0);
+  check("xóa bài đã xóa: not_found", (await deleteAssignmentIfEmpty(t1.id, AX.id)) === "not_found");
+
+  // Học sinh bắt đầu làm đúng lúc giáo viên xóa: kết quả luôn nhất quán (hoặc xóa hết, hoặc còn cả bài lẫn lượt làm).
+  for (let i = 0; i < 5; i++) {
+    const AY = await mkA(`HHHHY${i}`);
+    const [st, del] = await Promise.all([startAttempt(s3.id, AY.id), deleteAssignmentIfEmpty(t1.id, AY.id)]);
+    const left = await db.assignment.count({ where: { id: AY.id } });
+    const att = await db.attempt.count({ where: { assignmentId: AY.id } });
+    check(`chạy song song (${i + 1}/5): không có lượt làm mồ côi`, (left === 0 && att === 0) || (left === 1 && att === 1), { st: st.ok, del, left, att });
+  }
 
   // ===== Quên mật khẩu: mã dùng một lần, hết hạn, thay mã cũ, vô hiệu phiên cũ =====
   console.log("Quên mật khẩu...");

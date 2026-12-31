@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CreateExamSchema, ExamSchema, parseAssignmentForm } from "./assignment-schemas";
+import { CreateExamSchema, ExamSchema, parseAssignmentEditForm, parseAssignmentForm } from "./assignment-schemas";
 
 const NOW = new Date("2026-12-01T00:00:00Z"); // 07:00 giờ VN
 
@@ -82,6 +82,67 @@ describe("parseAssignmentForm", () => {
     if (!r.ok) {
       expect(Object.keys(r.errors).sort()).toEqual(["durationMin", "examId", "maxAttempts"]);
     }
+  });
+});
+
+describe("parseAssignmentEditForm (sửa giờ mở/đóng và số lần làm của bài đã giao)", () => {
+  const current = { closeAt: new Date("2026-12-05T14:00:00Z") }; // 21:00 05/12 giờ VN
+  const edit = (fields: Record<string, string>) => parseAssignmentEditForm(form(fields), current, NOW);
+
+  it("chấp nhận giờ mở, giờ đóng, số lần làm hợp lệ", () => {
+    const r = edit({ openAt: "2026-12-02T07:00", closeAt: "2026-12-10T21:00", maxAttempts: "3" });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data.openAt?.toISOString()).toBe("2026-12-02T00:00:00.000Z");
+      expect(r.data.closeAt?.toISOString()).toBe("2026-12-10T14:00:00.000Z");
+      expect(r.data.maxAttempts).toBe(3);
+    }
+  });
+
+  it("để trống giờ mở/đóng nghĩa là bỏ giới hạn (null)", () => {
+    const r = edit({ openAt: "", closeAt: "", maxAttempts: "1" });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data.openAt).toBeNull();
+      expect(r.data.closeAt).toBeNull();
+    }
+  });
+
+  it("giờ đóng MỚI phải ở tương lai", () => {
+    const r = edit({ openAt: "", closeAt: "2026-11-30T21:00", maxAttempts: "1" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.closeAt?.[0]).toContain("tương lai");
+  });
+
+  it("giữ nguyên giờ đóng đã qua thì không bị chặn (chỉ sửa số lần làm của bài đã đóng)", () => {
+    const closedAlready = { closeAt: new Date("2026-11-20T14:00:00Z") };
+    const r = parseAssignmentEditForm(form({ openAt: "", closeAt: "2026-11-20T21:00", maxAttempts: "2" }), closedAlready, NOW);
+    expect(r.ok).toBe(true);
+  });
+
+  it("giờ đóng phải sau giờ mở", () => {
+    const r = edit({ openAt: "2026-12-08T07:00", closeAt: "2026-12-08T07:00", maxAttempts: "1" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.closeAt?.[0]).toContain("sau giờ mở");
+  });
+
+  it("số lần làm từ 1 đến giới hạn, phải là số nguyên", () => {
+    expect(edit({ openAt: "", closeAt: "", maxAttempts: "0" }).ok).toBe(false);
+    expect(edit({ openAt: "", closeAt: "", maxAttempts: "21" }).ok).toBe(false);
+    expect(edit({ openAt: "", closeAt: "", maxAttempts: "1.5" }).ok).toBe(false);
+    expect(edit({ openAt: "", closeAt: "", maxAttempts: "" }).ok).toBe(false);
+  });
+
+  it("giờ sai định dạng hoặc ngày không có thật bị từ chối, báo đủ lỗi các trường", () => {
+    const r = edit({ openAt: "31/12/2026", closeAt: "2026-02-31T10:00", maxAttempts: "x" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["closeAt", "maxAttempts", "openAt"]);
+  });
+
+  it("chỉ đọc 3 trường này: không nhận đề, lớp, thời gian làm bài từ form", () => {
+    const r = edit({ openAt: "", closeAt: "", maxAttempts: "2", examId: "x", classId: "y", durationMin: "999" });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(Object.keys(r.data).sort()).toEqual(["closeAt", "maxAttempts", "openAt"]);
   });
 });
 

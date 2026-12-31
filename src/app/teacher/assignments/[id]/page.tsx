@@ -4,12 +4,13 @@ import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CopyButton } from "@/components/copy-button";
 import { badge, badgeTone, btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
-import { setAssignmentActive, setLeaderboardVisible } from "@/app/actions/assignments";
+import { deleteAssignment, setAssignmentActive, setLeaderboardVisible, updateAssignment } from "@/app/actions/assignments";
+import { AssignmentEditForm } from "@/components/assignment-edit-form";
 import { SHOW_ANSWERS_LABEL } from "@/lib/assignment-schemas";
 import { assignmentStatus, STATUS_LABEL } from "@/lib/assignment-status";
 import { getAssignment } from "@/lib/assignments";
 import { requireRole } from "@/lib/dal";
-import { formatVn } from "@/lib/datetime";
+import { formatVn, toVnInput } from "@/lib/datetime";
 
 export const metadata = { title: "Chi tiết bài giao | Luyện thi THPT" };
 
@@ -115,6 +116,18 @@ export default async function AssignmentPage({ params }: PageProps<"/teacher/ass
           </form>
         </section>
 
+        {!a.isPublic && (
+          <section aria-label="Sửa thời gian" className={card}>
+            <h2 className="mb-1 text-lg font-semibold">Gia hạn / sửa thời gian</h2>
+            <p className="mb-4 text-sm text-slate-600">Đổi giờ mở, giờ đóng và số lần làm tối đa. Đề, lớp, thời gian làm bài và chế độ hiện đáp án không đổi được sau khi giao.</p>
+            <AssignmentEditForm
+              action={updateAssignment.bind(null, a.id)}
+              defaults={{ openAt: a.openAt ? toVnInput(a.openAt) : "", closeAt: a.closeAt ? toVnInput(a.closeAt) : "", maxAttempts: a.maxAttempts }}
+              warnReopen={status === "CLOSED" && a.showAnswers !== "NEVER"}
+            />
+          </section>
+        )}
+
         <section aria-label="Cấu hình" className={card}>
           <h2 className="mb-3 text-lg font-semibold">Cấu hình</h2>
           <dl className="divide-y divide-slate-100">
@@ -126,6 +139,26 @@ export default async function AssignmentPage({ params }: PageProps<"/teacher/ass
             ))}
           </dl>
         </section>
+
+        {!a.isPublic && (
+          <section aria-label="Xóa bài giao" className={card}>
+            <h2 className="mb-2 text-lg font-semibold">Xóa bài giao</h2>
+            {a._count.attempts === 0 ? (
+              <>
+                <p className="mb-3 text-sm text-slate-600">Bài này chưa có ai làm nên xóa được. Mã tham gia sẽ không còn dùng được.</p>
+                <form action={deleteAssignment.bind(null, a.id)}>
+                  <ConfirmButton message="Xóa bài giao này? Không thể hoàn tác." className={btnDanger}>
+                    Xóa bài giao
+                  </ConfirmButton>
+                </form>
+              </>
+            ) : (
+              <p className="text-sm text-slate-600">
+                Bài đã có {a._count.attempts} lượt làm nên không xóa được (sẽ mất điểm của học sinh). Hãy dùng nút &quot;Đóng bài&quot; ở trên để ngừng nhận bài.
+              </p>
+            )}
+          </section>
+        )}
       </main>
     </>
   );

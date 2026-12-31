@@ -185,6 +185,10 @@ export async function startAttempt(studentId: string, assignmentId: string, now:
     });
     return { ok: true, attemptId: created.id, resumed: false };
   } catch (error) {
+    // Giáo viên xóa bài giao (chưa có lượt làm) đúng lúc học sinh bấm Bắt đầu: khóa ngoại chặn, báo "không tìm thấy bài".
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2003") {
+      return { ok: false, reason: "NOT_FOUND", message: "Không tìm thấy bài." };
+    }
     if (!isUniqueViolation(error)) throw error;
     // Hai tab bấm Bắt đầu cùng lúc: ràng buộc duy nhất (assignmentId, studentId, attemptNo) chặn lượt thứ hai.
     const again = await list();

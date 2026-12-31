@@ -51,3 +51,41 @@ export async function listActiveClasses(ownerId: string) {
     select: { id: true, name: true, schoolYear: true },
   });
 }
+
+/**
+ * Sửa giờ mở, giờ đóng, số lần làm tối đa. Chỉ bài của giáo viên này và KHÔNG phải đề luyện tập công khai của kho đề.
+ * Lượt đang làm không bị ảnh hưởng: mỗi lượt đã lưu sẵn hạn nộp riêng lúc bắt đầu.
+ */
+export async function updateAssignmentWindow(
+  ownerId: string,
+  assignmentId: string,
+  data: { openAt: Date | null; closeAt: Date | null; maxAttempts: number },
+): Promise<"ok" | "not_found"> {
+  const r = await db.assignment.updateMany({
+    where: { id: assignmentId, isPublic: false, exam: { ownerId } },
+    data: { openAt: data.openAt, closeAt: data.closeAt, maxAttempts: data.maxAttempts },
+  });
+  return r.count === 1 ? "ok" : "not_found";
+}
+
+/**
+ * Xóa bài giao CHƯA có lượt làm nào. Đã có học sinh làm thì không xóa (mất điểm của họ), chỉ đóng bài.
+ * Điều kiện "chưa có lượt" nằm ngay trong câu xóa; nếu có học sinh bắt đầu làm chen vào giữa chừng thì khóa ngoại
+ * của CSDL chặn lại (Attempt → Assignment không cascade), ta coi như "đã có lượt làm".
+ */
+export async function deleteAssignmentIfEmpty(ownerId: string, assignmentId: string): Promise<"deleted" | "has_attempts" | "not_found"> {
+  try {
+    const r = await db.assignment.deleteMany({
+      where: { id: assignmentId, isPublic: false, exam: { ownerId }, attempts: { none: {} } },
+    });
+    if (r.count === 1) return "deleted";
+  } catch (error) {
+    if (!(typeof error === "object" && error !== null && "code" in error && error.code === "P2003")) throw error;
+    return "has_attempts";
+  }
+  const still = await db.assignment.findFirst({
+    where: { id: assignmentId, isPublic: false, exam: { ownerId } },
+    select: { id: true },
+  });
+  return still ? "has_attempts" : "not_found";
+}
