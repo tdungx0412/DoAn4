@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { Avatar } from "@/components/avatar";
 import { extendAttempt, voidAttemptAction } from "@/app/actions/attempt-admin";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ExtendForm, VoidForm } from "@/components/attempt-admin-forms";
@@ -35,7 +36,10 @@ export default async function TeacherAttemptPage({ params }: PageProps<"/teacher
           <Link href={`/teacher/assignments/${id}/results`} className="text-sm text-primary hover:underline">
             ← Kết quả bài giao
           </Link>
-          <h1 className="mt-2 text-2xl font-bold">{student.name}</h1>
+          <h1 className="mt-2 flex items-center gap-3 text-2xl font-bold">
+            <Avatar name={student.name} avatarUrl={student.avatarUrl} />
+            {student.name}
+          </h1>
           <p className="text-sm text-slate-600">
             {student.email} · {data.title}
             {data.className ? ` · Lớp ${data.className}` : ""}

@@ -96,13 +96,13 @@ export async function getAssignmentResults(
         deadlineAt: true,
         tabLeaveCount: true,
         voidReason: true,
-        student: { select: { id: true, name: true, email: true } },
+        student: { select: { id: true, name: true, email: true, avatarUrl: true } },
       },
     }),
     assignment.classId
       ? db.classMember.findMany({
           where: { classId: assignment.classId, status: "APPROVED" },
-          select: { student: { select: { id: true, name: true, email: true } } },
+          select: { student: { select: { id: true, name: true, email: true, avatarUrl: true } } },
         })
       : Promise.resolve([]),
     db.answer.findMany({
@@ -202,7 +202,7 @@ export async function getClassResults(ownerId: string, classId: string, now: Dat
   const [members, attempts] = await Promise.all([
     db.classMember.findMany({
       where: { classId, status: "APPROVED" },
-      select: { student: { select: { id: true, name: true, email: true } } },
+      select: { student: { select: { id: true, name: true, email: true, avatarUrl: true } } },
     }),
     db.attempt.findMany({
       where: { assignment: { classId, exam: { ownerId } }, status: "SUBMITTED" },

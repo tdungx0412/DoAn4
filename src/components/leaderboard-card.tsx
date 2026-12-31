@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/avatar";
 import { card } from "@/components/ui";
 import { formatPoints } from "@/lib/format";
 import type { Leaderboard } from "@/lib/leaderboard";
@@ -27,6 +28,7 @@ export function LeaderboardCard({ board, title, note }: { board: Leaderboard; ti
             className={`flex items-center gap-3 px-2 py-2 ${e.isMe ? "rounded-lg bg-blue-50 font-semibold" : ""}`}
           >
             <span className="w-7 shrink-0 text-right font-bold text-slate-500">{e.rank}</span>
+            <Avatar name={e.name} avatarUrl={e.avatarUrl} size="sm" />
             <span className="min-w-0 flex-1 break-words">
               {e.name}
               {e.isMe && <span className="ml-1 whitespace-nowrap text-sm font-medium text-blue-800">(bạn)</span>}

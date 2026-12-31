@@ -1,5 +1,5 @@
 import { AppHeader } from "@/components/app-header";
-import { PasswordForm, ProfileForm } from "@/components/account-forms";
+import { AvatarForm, PasswordForm, ProfileForm } from "@/components/account-forms";
 import { card } from "@/components/ui";
 import { requireUser } from "@/lib/dal";
 
@@ -15,6 +15,11 @@ export default async function AccountPage() {
       <AppHeader name={user.name} role={user.role} />
       <main id="main" className="mx-auto w-full max-w-2xl flex-1 space-y-6 px-4 py-8">
         <h1 className="text-2xl font-bold">Tài khoản của tôi</h1>
+
+        <section aria-label="Ảnh đại diện" className={`${card} space-y-4`}>
+          <h2 className="text-lg font-semibold">Ảnh đại diện</h2>
+          <AvatarForm name={user.name} avatarUrl={user.avatarUrl} />
+        </section>
 
         <section aria-label="Thông tin" className={`${card} space-y-4`}>
           <h2 className="text-lg font-semibold">Thông tin</h2>

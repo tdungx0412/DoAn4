@@ -8,6 +8,8 @@ import { requireUser } from "@/lib/dal";
 import { ChangePasswordSchema, ProfileSchema, type AccountFormState } from "@/lib/definitions";
 import { limiter, RULES, tooManyMessage } from "@/lib/rate-limit";
 import { createSession } from "@/lib/session";
+import { MAX_AVATAR_BYTES } from "@/lib/avatar-rules";
+import { clearUserAvatar, setUserAvatar } from "@/lib/avatar";
 
 const BCRYPT_COST = 10;
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v : "");
@@ -61,4 +63,33 @@ export async function changePassword(_state: AccountFormState, formData: FormDat
   await createSession(user.id, user.role);
   limiter.reset(gateKey);
   return { ok: true, message: "Đã đổi mật khẩu." };
+}
+
+export type AvatarState = { ok?: boolean; message?: string } | undefined;
+
+/** Đổi ảnh đại diện của CHÍNH mình. Trình duyệt đã cắt vuông; máy chủ kiểm tra lại loại file, dung lượng, số lần đổi. */
+export async function updateAvatar(_state: AvatarState, formData: FormData): Promise<AvatarState> {
+  const user = await requireUser();
+
+  const gate = limiter.consume(`avatar:${user.id}`, RULES.avatarChange);
+  if (gate.blocked) return { message: tooManyMessage(gate.retryAfterMs) };
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { message: "Hãy chọn một file ảnh." };
+  // Từ chối theo kích thước khai báo trước khi đọc vào bộ nhớ (kiểm tra lại theo nội dung thật trong setUserAvatar).
+  if (file.size > MAX_AVATAR_BYTES) return { message: "Ảnh quá lớn (tối đa 512 KB sau khi cắt)." };
+
+  const result = await setUserAvatar(user.id, new Uint8Array(await file.arrayBuffer()));
+  if (!result.ok) return { message: result.error };
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Đã cập nhật ảnh đại diện." };
+}
+
+export async function removeAvatar(): Promise<AvatarState> {
+  const user = await requireUser();
+  const gate = limiter.consume(`avatar:${user.id}`, RULES.avatarChange);
+  if (gate.blocked) return { message: tooManyMessage(gate.retryAfterMs) };
+  await clearUserAvatar(user.id);
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Đã xóa ảnh đại diện." };
 }

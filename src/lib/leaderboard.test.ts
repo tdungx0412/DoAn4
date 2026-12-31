@@ -18,6 +18,30 @@ function sub(studentId: string, score: number | null, minutes: number, start = 0
   };
 }
 
+describe("ảnh đại diện trong bảng xếp hạng", () => {
+  const withAvatar = (a: LeaderboardAttempt): LeaderboardAttempt => ({ ...a, avatarUrl: `/api/avatars/${a.studentId}.jpg` });
+  const data = [withAvatar(sub("a", 9, 10)), withAvatar(sub("b", 8, 10)), withAvatar(sub("c", 7, 10))];
+
+  it("bài của lớp (tên đầy đủ): hiện ảnh của mọi người", () => {
+    const board = buildLeaderboard(data, "b", 10, "best");
+    expect(board.top.map((e) => e.avatarUrl)).toEqual(["/api/avatars/a.jpg", "/api/avatars/b.jpg", "/api/avatars/c.jpg"]);
+  });
+  it("giáo viên xem (meId null) ở đề công khai: vẫn thấy ảnh", () => {
+    expect(buildLeaderboard(data, null, 10, "first").top.every((e) => e.avatarUrl !== null)).toBe(true);
+  });
+  it("đề công khai, học sinh xem: tên người khác bị che thì ảnh cũng bị che, ảnh của mình giữ", () => {
+    const board = buildLeaderboard(data, "b", 10, "first");
+    expect(board.top.map((e) => [e.studentId, e.avatarUrl])).toEqual([
+      ["a", null],
+      ["b", "/api/avatars/b.jpg"],
+      ["c", null],
+    ]);
+  });
+  it("người chưa đặt ảnh: null", () => {
+    expect(buildLeaderboard([sub("a", 9, 10)], "a", 10, "best").top[0].avatarUrl).toBeNull();
+  });
+});
+
 describe("maskName", () => {
   it("giữ họ, rút gọn phần còn lại thành chữ cái đầu (người lạ không thấy tên đầy đủ)", () => {
     expect(maskName("Trần Trung Dũng")).toBe("Trần T. D.");

@@ -8,13 +8,15 @@ export type LeaderboardAttempt = {
   name: string;
   /** Chỉ dùng để xếp tên ổn định khi hòa mọi tiêu chí; không bao giờ đưa ra kết quả. */
   email: string;
+  /** Ảnh đại diện; bảng xếp hạng che tên (đề công khai) thì cũng không hiện ảnh của người khác. */
+  avatarUrl?: string | null;
   score: number | null;
   status: "IN_PROGRESS" | "SUBMITTED" | "VOIDED";
   startedAt: Date;
   submittedAt: Date | null;
 };
 
-export type LeaderboardEntry = { rank: number; studentId: string; name: string; score: number; durationSec: number; isMe: boolean };
+export type LeaderboardEntry = { rank: number; studentId: string; name: string; avatarUrl: string | null; score: number; durationSec: number; isMe: boolean };
 export type Leaderboard = { top: LeaderboardEntry[]; me: LeaderboardEntry | null; total: number; mode: LeaderboardMode };
 
 /**
@@ -40,7 +42,7 @@ export function maskName(name: string): string {
 /** Học sinh thấy tối đa 10 người đầu (không phơi điểm của các bạn điểm thấp). */
 export const LEADERBOARD_SIZE = 10;
 
-type Best = { studentId: string; name: string; email: string; score: number; durationMs: number; submittedMs: number };
+type Best = { studentId: string; name: string; email: string; avatarUrl: string | null; score: number; durationMs: number; submittedMs: number };
 
 /** Lượt a "tốt hơn" lượt b: điểm cao hơn → làm nhanh hơn → nộp sớm hơn. Số âm nghĩa là a đứng trước. */
 function compareBest(a: Best, b: Best): number {
@@ -65,6 +67,7 @@ export function buildLeaderboard(
       studentId: a.studentId,
       name: a.name,
       email: a.email,
+      avatarUrl: a.avatarUrl ?? null,
       score: a.score,
       durationMs: Math.max(0, a.submittedAt.getTime() - a.startedAt.getTime()),
       submittedMs: a.submittedAt.getTime(),
@@ -82,6 +85,8 @@ export function buildLeaderboard(
       rank: i + 1,
       studentId: b.studentId,
       name: mask && b.studentId !== meId ? maskName(b.name) : b.name,
+      // Tên bị che thì ảnh cũng không hiện: ảnh thật sẽ làm lộ danh tính người mà tên đã che.
+      avatarUrl: mask && b.studentId !== meId ? null : b.avatarUrl,
       score: b.score,
       durationSec: Math.round(b.durationMs / 1000),
       isMe: b.studentId === meId,

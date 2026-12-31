@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
+import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
 import { JoinClassForm } from "@/components/join-class-form";
 import { badge, badgeTone, btnDanger, card } from "@/components/ui";
@@ -46,7 +47,10 @@ export default async function StudentClassesPage() {
                     )}
                   </div>
                   <p className="text-sm text-slate-600">
-                    GV {c.teacher.name}
+                    <span className="inline-flex items-center gap-1.5 align-middle">
+                      <Avatar name={c.teacher.name} avatarUrl={c.teacher.avatarUrl} size="xs" />
+                      GV {c.teacher.name}
+                    </span>
                     {[c.subject?.name, c.schoolYear].filter(Boolean).length > 0 &&
                       " · " + [c.subject?.name, c.schoolYear].filter(Boolean).join(" · ")}
                   </p>

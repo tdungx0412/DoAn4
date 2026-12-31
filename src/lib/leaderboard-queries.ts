@@ -6,13 +6,14 @@ import { buildLeaderboard, LEADERBOARD_SIZE, type Leaderboard, type LeaderboardM
 async function submittedAttempts(assignmentId: string, mode: LeaderboardMode) {
   const rows = await db.attempt.findMany({
     where: { assignmentId, status: "SUBMITTED", ...(mode === "first" ? { attemptNo: 1 } : {}) },
-    select: { attemptNo: true, studentId: true, score: true, status: true, startedAt: true, submittedAt: true, student: { select: { name: true, email: true } } },
+    select: { attemptNo: true, studentId: true, score: true, status: true, startedAt: true, submittedAt: true, student: { select: { name: true, email: true, avatarUrl: true } } },
   });
   return rows.map((r) => ({
     attemptNo: r.attemptNo,
     studentId: r.studentId,
     name: r.student.name,
     email: r.student.email,
+    avatarUrl: r.student.avatarUrl,
     score: r.score,
     status: r.status,
     startedAt: r.startedAt,

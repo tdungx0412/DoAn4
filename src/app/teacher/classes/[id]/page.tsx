@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { Avatar } from "@/components/avatar";
 import { ClassForm } from "@/components/class-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CopyButton } from "@/components/copy-button";
@@ -77,9 +78,12 @@ export default async function TeacherClassPage({ params }: PageProps<"/teacher/c
             <ul className="divide-y divide-slate-100">
               {pending.map((m) => (
                 <li key={m.student.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <span>
-                    <span className="block font-medium">{m.student.name}</span>
-                    <span className="block text-sm text-slate-500">{m.student.email}</span>
+                  <span className="flex items-center gap-3">
+                    <Avatar name={m.student.name} avatarUrl={m.student.avatarUrl} />
+                    <span>
+                      <span className="block font-medium">{m.student.name}</span>
+                      <span className="block text-sm text-slate-500">{m.student.email}</span>
+                    </span>
                   </span>
                   <span className="flex gap-2">
                     <form action={approveMember.bind(null, cls.id, m.student.id)}>
@@ -117,9 +121,12 @@ export default async function TeacherClassPage({ params }: PageProps<"/teacher/c
             <ul className="divide-y divide-slate-100">
               {approved.map((m) => (
                 <li key={m.student.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <span>
-                    <span className="block font-medium">{m.student.name}</span>
-                    <span className="block text-sm text-slate-500">{m.student.email}</span>
+                  <span className="flex items-center gap-3">
+                    <Avatar name={m.student.name} avatarUrl={m.student.avatarUrl} />
+                    <span>
+                      <span className="block font-medium">{m.student.name}</span>
+                      <span className="block text-sm text-slate-500">{m.student.email}</span>
+                    </span>
                   </span>
                   <form action={removeMember.bind(null, cls.id, m.student.id)}>
                     <ConfirmButton

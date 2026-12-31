@@ -21,10 +21,10 @@ export const getCurrentUser = cache(async () => {
 
   const row = await db.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, name: true, email: true, role: true, passwordChangedAt: true },
+    select: { id: true, name: true, email: true, role: true, passwordChangedAt: true, avatarUrl: true },
   });
   if (!row || isSessionRevoked(session.iat, row.passwordChangedAt)) return null;
-  return { id: row.id, name: row.name, email: row.email, role: row.role };
+  return { id: row.id, name: row.name, email: row.email, role: row.role, avatarUrl: row.avatarUrl };
 });
 
 /** Bắt buộc đã đăng nhập, nếu chưa thì chuyển về /login. */

@@ -32,7 +32,7 @@ export async function getTeacherClass(teacherId: string, classId: string) {
         select: {
           status: true,
           joinedAt: true,
-          student: { select: { id: true, name: true, email: true } },
+          student: { select: { id: true, name: true, email: true, avatarUrl: true } },
         },
       },
     },
@@ -53,7 +53,7 @@ export async function listStudentClasses(studentId: string) {
           schoolYear: true,
           isArchived: true,
           subject: { select: { name: true } },
-          teacher: { select: { name: true } },
+          teacher: { select: { name: true, avatarUrl: true } },
         },
       },
     },
@@ -73,7 +73,7 @@ export async function getStudentClassDetail(studentId: string, classId: string, 
     where: { classId_studentId: { classId, studentId } },
     select: {
       status: true,
-      class: { select: { id: true, name: true, schoolYear: true, isArchived: true, subject: { select: { name: true } }, teacher: { select: { name: true } } } },
+      class: { select: { id: true, name: true, schoolYear: true, isArchived: true, subject: { select: { name: true } }, teacher: { select: { name: true, avatarUrl: true } } } },
     },
   });
   if (!membership || membership.status !== "APPROVED") return null;

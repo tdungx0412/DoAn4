@@ -121,6 +121,8 @@ export const RULES = {
   resetIp: { limit: 10, windowMs: 60 * 60_000 },
   /** Đặt mật khẩu mới bằng mã trong thư, mỗi IP: tối đa 20 lần/15 phút (mã 256 bit không đoán được, giới hạn để chặn tải). */
   resetSubmit: { limit: 20, windowMs: 15 * 60_000 },
+  /** Đổi/xóa ảnh đại diện, mỗi người: tối đa 10 lần/giờ (mỗi lần ghi một file lên ổ đĩa). */
+  avatarChange: { limit: 10, windowMs: 60 * 60_000 },
   /** Mỗi học sinh: nhập sai mã lớp hoặc mã bài quá 15 lần trong 10 phút (chống dò mã). */
   codeGuess: { limit: 15, windowMs: 10 * 60_000 },
 } as const satisfies Record<string, Rule>;

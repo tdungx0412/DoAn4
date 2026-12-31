@@ -25,7 +25,7 @@ export async function getTeacherAttemptDetail(ownerId: string, assignmentId: str
     voidReason: true,
     questionOrder: true,
     studentId: true,
-    student: { select: { id: true, name: true, email: true } },
+    student: { select: { id: true, name: true, email: true, avatarUrl: true } },
     assignment: {
       select: {
         id: true,

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { Avatar } from "@/components/avatar";
 import { btnPrimary, card } from "@/components/ui";
 import { requireRole } from "@/lib/dal";
 import { formatPoints } from "@/lib/format";
@@ -72,8 +73,13 @@ export default async function ClassResultsPage({ params }: PageProps<"/teacher/c
                   {book.rows.map((r) => (
                     <tr key={r.student.id}>
                       <td className="sticky left-0 bg-white py-3 pr-3">
-                        <span className="block font-medium">{r.student.name}</span>
-                        <span className="block text-xs text-slate-500">{r.student.email}</span>
+                        <span className="flex items-center gap-2">
+                          <Avatar name={r.student.name} avatarUrl={r.student.avatarUrl} size="sm" />
+                          <span>
+                            <span className="block font-medium">{r.student.name}</span>
+                            <span className="block text-xs text-slate-500">{r.student.email}</span>
+                          </span>
+                        </span>
                       </td>
                       {r.cells.map((cell, i) => (
                         <td key={columns[i].id} className="px-2 py-3 text-center">

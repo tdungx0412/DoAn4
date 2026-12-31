@@ -23,6 +23,12 @@ import { readFileSync } from "node:fs";
 import { consumeResetToken, issueResetToken } from "../src/lib/password-reset-db";
 import { deleteAssignmentIfEmpty, updateAssignmentWindow } from "../src/lib/assignments";
 import { getTeacherAttemptDetail } from "../src/lib/attempt-detail";
+import { clearUserAvatar, setUserAvatar } from "../src/lib/avatar";
+import { avatarFileFromUrl } from "../src/lib/avatar-rules";
+import { readAvatarFile } from "../src/lib/storage";
+import { readImage } from "../src/lib/storage";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { extendAttemptDeadline, listGrants, setStudentGrant, voidAttempt } from "../src/lib/attempt-admin";
 import { hashResetToken, isSessionRevoked } from "../src/lib/password-reset";
 import { readDocxParagraphs } from "../src/lib/doc-import/docx-reader";
@@ -596,6 +602,47 @@ async function main() {
   await Promise.all([submitAttempt(s6.id, rrAtt, T0), voidAttempt(t1.id, AV4.id, rrAtt, "Đua nhau", T0)]);
   const rrRow = await db.attempt.findUniqueOrThrow({ where: { id: rrAtt } });
   check("nộp và hủy cùng lúc: cuối cùng là đã hủy, không điểm", rrRow.status === "VOIDED" && rrRow.score === null, rrRow);
+  }
+
+  // ===== Ảnh đại diện =====
+  console.log("Ảnh đại diện...");
+  {
+    const png = (n: number) => {
+      const b = new Uint8Array(n);
+      b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      return b;
+    };
+    const fileOf = (url: string | null) => path.join(process.cwd(), "uploads", "avatars", avatarFileFromUrl(url) ?? "khong-co");
+    const urlOf = async (id: string) => (await db.user.findUniqueOrThrow({ where: { id } })).avatarUrl;
+
+    const r1 = await setUserAvatar(s5.id, png(1000));
+    const url1 = await urlOf(s5.id);
+    check("avatar: đổi ảnh thành công, lưu đường dẫn do hệ thống sinh", r1.ok && avatarFileFromUrl(url1) !== null && existsSync(fileOf(url1)), url1);
+    check("avatar: ảnh KHÔNG đọc được qua đường công khai /api/uploads", (await readImage(avatarFileFromUrl(url1)!)) === null);
+    check("avatar: đọc được qua kho ảnh đại diện (đường cần đăng nhập)", (await readAvatarFile(avatarFileFromUrl(url1)!)) !== null);
+    check("avatar: tên file lạ (../) bị chặn", (await readAvatarFile("../../.env")) === null && (await readAvatarFile("a/b.png")) === null);
+
+    const r2 = await setUserAvatar(s5.id, png(2000));
+    const url2 = await urlOf(s5.id);
+    check("avatar: đổi lần hai được đường dẫn mới, file cũ bị xóa, file mới có", r2.ok && url2 !== url1 && !existsSync(fileOf(url1)) && existsSync(fileOf(url2)));
+
+    const fake = await setUserAvatar(s5.id, new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"));
+    check("avatar: file giả ảnh (SVG/HTML) bị từ chối, ảnh cũ giữ nguyên", !fake.ok && (await urlOf(s5.id)) === url2 && existsSync(fileOf(url2)));
+    const big = await setUserAvatar(s5.id, png(600 * 1024));
+    check("avatar: ảnh quá lớn bị từ chối", !big.ok && (await urlOf(s5.id)) === url2);
+    check("avatar: ảnh của người khác không bị ảnh hưởng", (await urlOf(s6.id)) === null);
+
+    // Mọi tài khoản khác thấy được: bảng điểm của giáo viên trả kèm ảnh
+    const board = await getAssignmentResults(t1.id, A1.id);
+    const row5 = board?.rows.find((r) => r.student.id === s5.id);
+    check("avatar: bảng điểm của giáo viên hiện ảnh của học sinh (đồng bộ)", board !== null && (row5 === undefined || row5.student.avatarUrl === url2));
+    const cr = await getClassResults(t1.id, cls.id);
+    check("avatar: bảng điểm cả lớp trả kèm ảnh", cr?.book.rows.find((r) => r.student.id === s5.id)?.student.avatarUrl === url2);
+
+    await clearUserAvatar(s5.id);
+    check("avatar: xóa ảnh: về null và file bị xóa", (await urlOf(s5.id)) === null && !existsSync(fileOf(url2)));
+    await clearUserAvatar(s5.id); // xóa khi không có ảnh: không lỗi
+    check("avatar: xóa khi chưa có ảnh không gây lỗi", true);
   }
 
   // ===== Sửa và xóa bài giao =====

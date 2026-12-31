@@ -55,6 +55,8 @@ model User {
   createdAt    DateTime @default(now())
   // Lần đổi mật khẩu gần nhất: phiên đăng nhập cấp trước thời điểm này bị vô hiệu (xem isSessionRevoked).
   passwordChangedAt DateTime?
+  // Ảnh đại diện: đường dẫn /api/avatars/<uuid>.<đuôi> do hệ thống sinh (không bao giờ nhận chuỗi từ trình duyệt).
+  avatarUrl String?
 
   resetTokens  PasswordResetToken[]
   questions    Question[]

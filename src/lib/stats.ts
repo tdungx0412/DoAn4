@@ -68,7 +68,7 @@ export function compareVietnameseNames(a: { name: string; email: string }, b: { 
 
 // ---------- Bảng điểm ----------
 
-export type GradebookStudent = { id: string; name: string; email: string };
+export type GradebookStudent = { id: string; name: string; email: string; avatarUrl?: string | null };
 
 export type GradebookAttempt = {
   id: string;

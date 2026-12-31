@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { Avatar } from "@/components/avatar";
 import { StartAttemptForm } from "@/components/start-attempt-form";
 import { badge, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { getStudentClassDetail } from "@/lib/classes";
@@ -41,7 +42,10 @@ export default async function StudentClassPage({ params }: PageProps<"/student/c
           </Link>
           <h1 className="mt-2 text-2xl font-bold">{cls.name}</h1>
           <p className="text-sm text-slate-600">
-            GV {cls.teacher.name}
+            <span className="inline-flex items-center gap-1.5 align-middle">
+              <Avatar name={cls.teacher.name} avatarUrl={cls.teacher.avatarUrl} size="xs" />
+              GV {cls.teacher.name}
+            </span>
             {[cls.subject?.name, cls.schoolYear].filter(Boolean).length > 0 && " · " + [cls.subject?.name, cls.schoolYear].filter(Boolean).join(" · ")}
           </p>
         </div>

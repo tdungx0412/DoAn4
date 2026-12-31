@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { Avatar } from "@/components/avatar";
 import { MathText } from "@/components/math-text";
 import { badge, badgeTone, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { requireRole } from "@/lib/dal";
@@ -195,8 +196,13 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                     {shownRows.map((r) => (
                       <tr key={r.student.id} className="align-top">
                         <td className="py-3 pr-3">
-                          <span className="block font-medium">{r.student.name}</span>
-                          <span className="block text-xs text-slate-500">{r.student.email}</span>
+                          <span className="flex items-center gap-2">
+                            <Avatar name={r.student.name} avatarUrl={r.student.avatarUrl} size="sm" />
+                            <span>
+                              <span className="block font-medium">{r.student.name}</span>
+                              <span className="block text-xs text-slate-500">{r.student.email}</span>
+                            </span>
+                          </span>
                         </td>
                         <td className="py-3 pr-3">
                           <span className={`${badge} ${STATE_STYLE[r.state]}`}>{STATE_LABEL[r.state]}</span>

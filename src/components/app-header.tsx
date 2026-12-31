@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
+import { Avatar } from "@/components/avatar";
 import { NavLinks } from "@/components/nav-links";
+import { getCurrentUser } from "@/lib/dal";
 
 const ROLE_LABEL = { TEACHER: "Giáo viên", STUDENT: "Học sinh", ADMIN: "Quản trị" } as const;
 type Role = keyof typeof ROLE_LABEL;
@@ -22,14 +24,9 @@ const NAV: Record<"TEACHER" | "STUDENT", { href: string; label: string; exact?: 
   ],
 };
 
-/** Chữ cái cuối của tên (người Việt gọi tên cuối), để vẽ hình đại diện. */
-function initialOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const last = words[words.length - 1] ?? "?";
-  return Array.from(last)[0]?.toLocaleUpperCase("vi") ?? "?";
-}
-
-export function AppHeader({ name, role }: { name: string; role: Role }) {
+export async function AppHeader({ name, role }: { name: string; role: Role }) {
+  // getCurrentUser đã được cache trong cùng một yêu cầu (trang đã gọi requireRole), nên không thêm lượt truy vấn CSDL.
+  const me = await getCurrentUser();
   const links = NAV[role === "STUDENT" ? "STUDENT" : "TEACHER"];
 
   return (
@@ -53,9 +50,7 @@ export function AppHeader({ name, role }: { name: string; role: Role }) {
         </div>
         <div className="ml-auto flex items-center gap-3 text-sm">
           <Link href="/account" aria-label="Tài khoản của tôi" className="flex items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-slate-100">
-            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 font-semibold text-primary">
-              {initialOf(name)}
-            </span>
+            <Avatar name={name} avatarUrl={me?.avatarUrl} />
             <span className="hidden text-right sm:block">
               <span className="block max-w-40 truncate font-medium">{name}</span>
               <span className="block text-slate-500">{ROLE_LABEL[role]}</span>
