@@ -17,6 +17,22 @@ describe("RegisterSchema", () => {
     expect(RegisterSchema.safeParse({ ...valid, password: "12345678" }).success).toBe(false);
     expect(RegisterSchema.safeParse({ ...valid, password: "abcdefgh" }).success).toBe(false);
   });
+  it("giới hạn mật khẩu theo BYTE (bcrypt chỉ đọc 72 byte đầu), không theo số ký tự", () => {
+    // 50 chữ "ă" = 100 byte nhưng chỉ 50 ký tự: bcrypt cắt, hai mật khẩu khác đuôi sẽ băm giống hệt nhau.
+    const vi = "ă".repeat(50) + "1a";
+    const r = RegisterSchema.safeParse({ ...valid, password: vi });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues[0].message).toMatch(/72 byte/);
+    // Đúng 72 byte (ASCII) vẫn được; 73 byte thì không.
+    expect(RegisterSchema.safeParse({ ...valid, password: "a1".repeat(36) }).success).toBe(true);
+    expect(RegisterSchema.safeParse({ ...valid, password: "a1".repeat(36) + "x" }).success).toBe(false);
+    // Tiếng Việt vừa 72 byte: 35 chữ "ă" (70 byte) + "a1" (2 byte).
+    expect(RegisterSchema.safeParse({ ...valid, password: "ă".repeat(35) + "a1" }).success).toBe(true);
+  });
+  it("đổi mật khẩu cũng áp giới hạn byte", () => {
+    const bad = ChangePasswordSchema.safeParse({ currentPassword: "cu12345678", newPassword: "ă".repeat(50) + "1a", confirmPassword: "ă".repeat(50) + "1a" });
+    expect(bad.success).toBe(false);
+  });
   it("từ chối email sai và tên quá ngắn", () => {
     expect(RegisterSchema.safeParse({ ...valid, email: "khong-phai-email" }).success).toBe(false);
     expect(RegisterSchema.safeParse({ ...valid, name: "A" }).success).toBe(false);

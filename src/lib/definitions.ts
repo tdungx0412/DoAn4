@@ -7,11 +7,16 @@ const emailField = z
   .toLowerCase()
   .pipe(z.email({ error: "Email không hợp lệ." }));
 
+// bcrypt chỉ đọc 72 BYTE đầu của mật khẩu và bỏ phần còn lại: hai mật khẩu giống nhau ở 72 byte đầu sẽ băm ra cùng kết quả.
+// Chữ tiếng Việt có dấu chiếm 2-3 byte, nên giới hạn phải tính theo byte UTF-8 chứ không theo số ký tự.
+export const BCRYPT_MAX_BYTES = 72;
+const PASSWORD_TOO_LONG = `Mật khẩu quá dài (tối đa ${BCRYPT_MAX_BYTES} byte; chữ có dấu chiếm 2-3 byte mỗi chữ).`;
+
 // Quy tắc mật khẩu dùng chung cho đăng ký và đổi mật khẩu.
 export const passwordField = z
   .string()
   .min(8, { error: "Mật khẩu phải có ít nhất 8 ký tự." })
-  .max(72, { error: "Mật khẩu tối đa 72 ký tự." })
+  .refine((p) => new TextEncoder().encode(p).length <= BCRYPT_MAX_BYTES, { error: PASSWORD_TOO_LONG })
   .regex(/[a-zA-Z]/, { error: "Mật khẩu phải có ít nhất một chữ cái." })
   .regex(/[0-9]/, { error: "Mật khẩu phải có ít nhất một chữ số." });
 
