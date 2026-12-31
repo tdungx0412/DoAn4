@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/confirm-button";
 import { JoinClassForm } from "@/components/join-class-form";
-import { btnDanger, card } from "@/components/ui";
+import { badge, badgeTone, btnDanger, card } from "@/components/ui";
 import { leaveClass } from "@/app/actions/classes";
 import { listStudentClasses } from "@/lib/classes";
 import { requireRole } from "@/lib/dal";
@@ -39,10 +39,10 @@ export default async function StudentClassesPage() {
                       <span className="text-lg font-semibold">{c.name}</span>
                     )}
                     {status === "PENDING" && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Chờ duyệt</span>
+                      <span className={`${badge} ${badgeTone.amber}`}>Chờ duyệt</span>
                     )}
                     {c.isArchived && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Đã lưu trữ</span>
+                      <span className={`${badge} ${badgeTone.slate}`}>Đã lưu trữ</span>
                     )}
                   </div>
                   <p className="text-sm text-slate-600">

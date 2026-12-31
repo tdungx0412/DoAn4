@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { readQuestionFileAction } from "@/app/actions/question-import";
 import { DocImportPreview } from "@/components/doc-import-preview";
 import { inputClass } from "@/components/field";
-import { btnPrimary } from "@/components/ui";
+import { alertError, btnPrimary } from "@/components/ui";
 
 export function QuestionImportForm({ subjects }: { subjects: { id: string; name: string }[] }) {
   const [fileState, action, pending] = useActionState(readQuestionFileAction, undefined);
@@ -49,7 +49,7 @@ export function QuestionImportForm({ subjects }: { subjects: { id: string; name:
         </button>
 
         {fileState?.kind === "error" && (
-          <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p role="alert" className={alertError}>
             {fileState.message}{" "}
             {fileState.needLogin && (
               <Link href="/login?next=%2Fteacher%2Fquestions%2Fimport" className="font-semibold underline">
@@ -60,7 +60,7 @@ export function QuestionImportForm({ subjects }: { subjects: { id: string; name:
         )}
 
         {state?.fatal && (
-          <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p role="alert" className={alertError}>
             {state.fatal}
           </p>
         )}

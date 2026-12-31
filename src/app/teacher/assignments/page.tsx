@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
-import { btnPrimary, card } from "@/components/ui";
+import { badge, btnPrimary, card } from "@/components/ui";
 import { listAssignments } from "@/lib/assignments";
 import { assignmentStatus, STATUS_LABEL, type AssignmentStatus } from "@/lib/assignment-status";
 import { requireRole } from "@/lib/dal";
@@ -44,7 +44,7 @@ export default async function AssignmentsPage() {
                   <Link href={`/teacher/assignments/${a.id}`} className={`${card} block hover:ring-primary`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-lg font-semibold">{a.exam.title}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[status]}`}>
+                      <span className={`${badge} ${STATUS_STYLE[status]}`}>
                         {STATUS_LABEL[status]}
                       </span>
                     </div>

@@ -3,7 +3,7 @@
 import { startTransition, useActionState } from "react";
 import type { AssignmentFormState } from "@/app/actions/assignments";
 import { FieldErrors, inputClass } from "@/components/field";
-import { btnPrimary } from "@/components/ui";
+import { alertError, btnPrimary } from "@/components/ui";
 import { MAX_ATTEMPTS, MAX_DURATION_MIN, MIN_DURATION_MIN, SHOW_ANSWERS, SHOW_ANSWERS_LABEL } from "@/lib/assignment-schemas";
 
 type ExamOption = { id: string; title: string; subjectName: string; questionCount: number };
@@ -33,7 +33,7 @@ export function AssignmentForm({
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {state?.message && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className={alertError}>
           {state.message}
         </p>
       )}

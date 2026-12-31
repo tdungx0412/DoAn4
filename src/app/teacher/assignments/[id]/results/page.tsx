@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { MathText } from "@/components/math-text";
-import { btnPrimary, btnSecondary, card } from "@/components/ui";
+import { badge, badgeTone, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { requireRole } from "@/lib/dal";
 import { formatVn } from "@/lib/datetime";
 import { formatPoints } from "@/lib/format";
@@ -160,7 +160,7 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                           <span className="block text-xs text-slate-500">{r.student.email}</span>
                         </td>
                         <td className="py-3 pr-3">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATE_STYLE[r.state]}`}>{STATE_LABEL[r.state]}</span>
+                          <span className={`${badge} ${STATE_STYLE[r.state]}`}>{STATE_LABEL[r.state]}</span>
                         </td>
                         <td className="py-3 pr-3 text-lg font-bold">{r.best === null ? "—" : formatPoints(r.best)}</td>
                         <td className="py-3">
@@ -214,7 +214,7 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                     <ol className="space-y-2">
                       {hardest.map((q) => (
                         <li key={q.id} className="flex items-start gap-3">
-                          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">Câu {q.position}</span>
+                          <span className={`${badge} ${badgeTone.solid}`}>Câu {q.position}</span>
                           <span className="line-clamp-2 flex-1">
                             <MathText text={q.content} />
                           </span>
@@ -228,9 +228,9 @@ export default async function AssignmentResultsPage({ params, searchParams }: Pa
                 {questions.map((q) => (
                   <section key={q.id} aria-label={`Câu ${q.position}`} className={`${card} space-y-3`}>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded-full bg-primary px-2 py-0.5 font-semibold text-white">Câu {q.position}</span>
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-primary">{TYPE_LABEL[q.type]}</span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{formatPoints(q.points)} điểm</span>
+                      <span className={`${badge} ${badgeTone.solid}`}>Câu {q.position}</span>
+                      <span className={`${badge} ${badgeTone.blue}`}>{TYPE_LABEL[q.type]}</span>
+                      <span className={`${badge} ${badgeTone.slate}`}>{formatPoints(q.points)} điểm</span>
                       <span className="ml-auto text-sm font-semibold">{pct(q.stat.correctRate)} đúng hoàn toàn</span>
                     </div>
                     <div className="line-clamp-3">

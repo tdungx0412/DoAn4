@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { answerPracticeQuestionAction, resetLearnProgressAction } from "@/app/actions/learn";
 import { MathHtml } from "@/components/math-html";
-import { btnPrimary, btnSecondary, card } from "@/components/ui";
+import { alertError, btnPrimary, btnSecondary, card } from "@/components/ui";
 import type { LearnQuestion, LearnResult, LearnSession } from "@/lib/learn";
 import type { LearnSummary } from "@/lib/learn-rules";
 
@@ -106,7 +106,7 @@ export function PracticeLearner({ session }: { session: Session }) {
         <AnswerArea key={`${q.id}:${round}`} question={q} result={result} pending={pending} onSubmit={submit} />
 
         {error && (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className={alertError}>
             {error}
             {needLogin && (
               <>

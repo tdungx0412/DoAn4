@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { ClassForm } from "@/components/class-form";
-import { card } from "@/components/ui";
+import { badge, badgeTone, card } from "@/components/ui";
 import { createClass } from "@/app/actions/classes";
 import { listSubjects, listTeacherClasses } from "@/lib/classes";
 import { requireRole } from "@/lib/dal";
@@ -32,7 +32,7 @@ export default async function TeacherClassesPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-lg font-semibold">{c.name}</span>
                     {c.isArchived && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Đã lưu trữ</span>
+                      <span className={`${badge} ${badgeTone.slate}`}>Đã lưu trữ</span>
                     )}
                   </div>
                   <p className="mt-1 text-sm text-slate-600">

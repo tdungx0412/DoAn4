@@ -23,6 +23,27 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans-vi), system-ui, sans-serif;
+  /* Chữ mượt hơn trên màn hình. */
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Bôi đen chữ theo màu chủ đạo thay vì xanh mặc định của trình duyệt. */
+::selection {
+  background: color-mix(in srgb, var(--primary) 22%, white);
+}
+
+/* Cuộn mượt khi bấm liên kết "Bỏ qua đến nội dung chính" hay neo trong trang. */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Ô nhập mặc định 16px: iPhone tự phóng to trang khi gõ vào ô nhỏ hơn. Đặt trong lớp base để lớp tiện ích (text-sm...) vẫn ghi đè được. */
+@layer base {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
 }
 
 /* Viền focus rõ ràng cho người dùng bàn phím (áp dụng cho mọi phần tử tương tác). */

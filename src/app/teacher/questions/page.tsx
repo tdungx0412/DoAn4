@@ -3,7 +3,7 @@ import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/confirm-button";
 import { inputClass } from "@/components/field";
 import { MathText } from "@/components/math-text";
-import { btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
+import { badge, badgeTone, btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { deleteQuestion, duplicateQuestion } from "@/app/actions/questions";
 import { listSubjects } from "@/lib/classes";
 import { requireRole } from "@/lib/dal";
@@ -111,11 +111,11 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/teache
             {result.items.map((q) => (
               <li key={q.id} className={card}>
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-primary">{TYPE_LABEL[q.type]}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{q.subject.name}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{LEVEL_LABEL[q.level]}</span>
-                  {q.topic && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{q.topic}</span>}
-                  {q.imageUrl && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">Có ảnh</span>}
+                  <span className={`${badge} ${badgeTone.blue}`}>{TYPE_LABEL[q.type]}</span>
+                  <span className={`${badge} ${badgeTone.slate}`}>{q.subject.name}</span>
+                  <span className={`${badge} ${badgeTone.slate}`}>{LEVEL_LABEL[q.level]}</span>
+                  {q.topic && <span className={`${badge} ${badgeTone.slate}`}>{q.topic}</span>}
+                  {q.imageUrl && <span className={`${badge} ${badgeTone.amber}`}>Có ảnh</span>}
                 </div>
                 <div className="line-clamp-3">
                   <MathText text={q.content} />

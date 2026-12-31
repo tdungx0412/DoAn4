@@ -1,5 +1,6 @@
 import { MathText } from "@/components/math-text";
 import { formatPoints } from "@/lib/format";
+import { badge, badgeTone } from "@/components/ui";
 
 type ViewOption = { label: string; content: string; isCorrect?: boolean };
 
@@ -32,7 +33,7 @@ export function QuestionView({
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold">Câu {index}</h3>
         {points !== undefined && (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{formatPoints(points)} điểm</span>
+          <span className={`${badge} ${badgeTone.slate}`}>{formatPoints(points)} điểm</span>
         )}
       </header>
 

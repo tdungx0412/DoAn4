@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { recordTabLeaveAction, saveAnswerAction, submitAttemptAction, type SaveAnswerResult } from "@/app/actions/attempts";
 import { MathHtml } from "@/components/math-html";
 import { QuestionInput, type AnswerValue } from "@/components/question-input";
-import { btnPrimary, btnSecondary, card } from "@/components/ui";
+import { alertError, badge, badgeTone, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { isAnswered } from "@/lib/answer-validate";
 import type { AttemptView } from "@/lib/attempt-view";
 import { formatPoints } from "@/lib/format";
@@ -330,7 +330,7 @@ export function ExamRunner({ view }: { view: AttemptView }) {
       <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[1fr_280px]">
         <section aria-label={`Câu ${index + 1}`} className={`${card} space-y-4`}>
           {notice && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className={alertError}>
               {notice}
             </p>
           )}
@@ -339,7 +339,7 @@ export function ExamRunner({ view }: { view: AttemptView }) {
             <h2 className="text-lg font-semibold">
               Câu {index + 1} / {questions.length}
             </h2>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{formatPoints(current.points)} điểm</span>
+            <span className={`${badge} ${badgeTone.slate}`}>{formatPoints(current.points)} điểm</span>
           </div>
 
           <div>

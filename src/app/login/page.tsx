@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (user) redirect(next ?? homePathForRole(user.role));
 
   return (
-    <AuthCard title="Đăng nhập">
+    <AuthCard title="Đăng nhập" subtitle="Chào mừng quay lại. Đăng nhập để vào lớp và làm bài.">
       <LoginForm next={next} />
     </AuthCard>
   );

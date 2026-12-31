@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { ExamForm } from "@/components/exam-form";
-import { card } from "@/components/ui";
+import { badge, badgeTone, card } from "@/components/ui";
 import { createExam } from "@/app/actions/exams";
 import { listSubjects } from "@/lib/classes";
 import { requireRole } from "@/lib/dal";
@@ -30,7 +30,7 @@ export default async function ExamsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-lg font-semibold">{e.title}</span>
                     {e.assignmentCount > 0 && (
-                      <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-800">
+                      <span className={`${badge} ${badgeTone.green}`}>
                         Đã giao {e.assignmentCount} lần
                       </span>
                     )}

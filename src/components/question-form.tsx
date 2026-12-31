@@ -5,7 +5,7 @@ import type { QuestionFormState } from "@/app/actions/questions";
 import { FieldErrors, inputClass } from "@/components/field";
 import { ImageUploader } from "@/components/image-uploader";
 import { MathText } from "@/components/math-text";
-import { btnPrimary } from "@/components/ui";
+import { alertError, btnPrimary } from "@/components/ui";
 import {
   LEVEL_LABEL,
   QUESTION_LEVELS,
@@ -59,12 +59,12 @@ export function QuestionForm({
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {state?.message && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className={alertError}>
           {state.message}
         </p>
       )}
       {Object.keys(errors).length > 0 && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className={alertError}>
           Câu hỏi chưa hợp lệ, hãy xem các ô được báo lỗi bên dưới.
         </p>
       )}

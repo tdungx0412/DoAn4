@@ -1,6 +1,7 @@
 import { MathText } from "@/components/math-text";
 import { formatPoints } from "@/lib/format";
 import type { ReviewItem, ReviewOutcome } from "@/lib/review";
+import { badge, badgeTone } from "@/components/ui";
 
 const OUTCOME: Record<ReviewOutcome, { label: string; className: string }> = {
   CORRECT: { label: "Đúng", className: "bg-green-100 text-green-800" },
@@ -17,8 +18,8 @@ export function ReviewItemView({ index, item }: { index: number; item: ReviewIte
     <article className="space-y-3">
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold">Câu {index}</h3>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${outcome.className}`}>{outcome.label}</span>
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
+        <span className={`${badge} ${outcome.className}`}>{outcome.label}</span>
+        <span className={`${badge} ${badgeTone.slate}`}>
           {formatPoints(item.earned)}/{formatPoints(item.maxPoints)} điểm
         </span>
       </header>

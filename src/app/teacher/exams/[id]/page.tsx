@@ -6,7 +6,7 @@ import { ExamForm } from "@/components/exam-form";
 import { ExamQuestionList, type ExamRow } from "@/components/exam-question-list";
 import { inputClass } from "@/components/field";
 import { MathText } from "@/components/math-text";
-import { btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
+import { badge, badgeTone, btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { addQuestionToExam, deleteExam, duplicateExam, updateExamMeta } from "@/app/actions/exams";
 import { requireRole } from "@/lib/dal";
 import { getExamForEdit } from "@/lib/exams";
@@ -68,9 +68,9 @@ export default async function ExamEditorPage({ params, searchParams }: PageProps
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold">{exam.title}</h1>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{exam.subject.name}</span>
+            <span className={`${badge} ${badgeTone.slate}`}>{exam.subject.name}</span>
             {exam.locked && (
-              <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-800">Đã giao {exam._count.assignments} lần</span>
+              <span className={`${badge} ${badgeTone.green}`}>Đã giao {exam._count.assignments} lần</span>
             )}
           </div>
         </div>
@@ -162,9 +162,9 @@ export default async function ExamEditorPage({ params, searchParams }: PageProps
                   {bank.items.map((q) => (
                     <li key={q.id} className="rounded-xl border border-slate-200 p-3">
                       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                        <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-primary">{TYPE_LABEL[q.type]}</span>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{LEVEL_LABEL[q.level]}</span>
-                        {q.topic && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{q.topic}</span>}
+                        <span className={`${badge} ${badgeTone.blue}`}>{TYPE_LABEL[q.type]}</span>
+                        <span className={`${badge} ${badgeTone.slate}`}>{LEVEL_LABEL[q.level]}</span>
+                        {q.topic && <span className={`${badge} ${badgeTone.slate}`}>{q.topic}</span>}
                       </div>
                       <div className="line-clamp-2">
                         <MathText text={q.content} />

@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/app-header";
 import { ClassForm } from "@/components/class-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CopyButton } from "@/components/copy-button";
-import { btnDanger, btnSecondary, card } from "@/components/ui";
+import { badge, badgeTone, btnDanger, btnSecondary, card } from "@/components/ui";
 import {
   approveMember,
   regenerateJoinCode,
@@ -38,7 +38,7 @@ export default async function TeacherClassPage({ params }: PageProps<"/teacher/c
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold">{cls.name}</h1>
             {cls.isArchived && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Đã lưu trữ</span>
+              <span className={`${badge} ${badgeTone.slate}`}>Đã lưu trữ</span>
             )}
           </div>
           <p className="text-sm text-slate-600">

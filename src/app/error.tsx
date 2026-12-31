@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { btnPrimary, btnSecondary } from "@/components/ui";
 
 // Next.js 16: hàm thử lại tên là `retry` (không phải `reset` như các bản cũ).
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
@@ -23,14 +24,11 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         <button
           type="button"
           onClick={() => retry()}
-          className="inline-flex min-h-11 items-center rounded-lg bg-accent px-6 py-2.5 font-semibold text-white hover:bg-accent-hover"
+          className={`${btnPrimary} px-6`}
         >
           Thử lại
         </button>
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-6 py-2.5 font-semibold hover:bg-slate-50"
-        >
+        <Link href="/" className={`${btnSecondary} px-6`}>
           Về trang chủ
         </Link>
       </div>

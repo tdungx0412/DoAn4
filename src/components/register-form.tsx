@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { register } from "@/app/actions/auth";
 import { Field } from "@/components/field";
+import { alertError, btnPrimary, textLink } from "@/components/ui";
 import { withNext } from "@/lib/safe-redirect";
 
 export function RegisterForm({ next }: { next: string | null }) {
@@ -13,7 +14,7 @@ export function RegisterForm({ next }: { next: string | null }) {
     <form action={action} className="space-y-4">
       {next && <input type="hidden" name="next" value={next} />}
       {state?.message && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className={alertError}>
           {state.message}
         </p>
       )}
@@ -49,13 +50,13 @@ export function RegisterForm({ next }: { next: string | null }) {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-lg bg-accent px-4 py-2.5 font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
+        className={`${btnPrimary} w-full`}
       >
         {pending ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
       </button>
       <p className="text-center text-sm text-slate-600">
         Đã có tài khoản?{" "}
-        <Link href={withNext("/login", next)} className="font-medium text-primary hover:underline">
+        <Link href={withNext("/login", next)} className={textLink}>
           Đăng nhập
         </Link>
       </p>

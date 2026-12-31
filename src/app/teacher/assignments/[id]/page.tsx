@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CopyButton } from "@/components/copy-button";
-import { btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
+import { badge, badgeTone, btnDanger, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { setAssignmentActive, setLeaderboardVisible } from "@/app/actions/assignments";
 import { SHOW_ANSWERS_LABEL } from "@/lib/assignment-schemas";
 import { assignmentStatus, STATUS_LABEL } from "@/lib/assignment-status";
@@ -55,7 +55,7 @@ export default async function AssignmentPage({ params }: PageProps<"/teacher/ass
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold">{a.exam.title}</h1>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{STATUS_LABEL[status]}</span>
+            <span className={`${badge} ${badgeTone.slate}`}>{STATUS_LABEL[status]}</span>
           </div>
         </div>
 

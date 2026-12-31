@@ -10,7 +10,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Điều hướng chính" className="flex flex-wrap gap-x-4 text-sm">
+    <nav aria-label="Điều hướng chính" className="-mx-1 flex max-w-full gap-x-1 overflow-x-auto px-1 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {items.map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
@@ -18,8 +18,8 @@ export function NavLinks({ items }: { items: NavItem[] }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`border-b-2 py-2 font-medium ${
-              active ? "border-primary text-primary" : "border-transparent text-slate-600 hover:text-primary"
+            className={`whitespace-nowrap rounded-lg px-3 py-2 font-medium transition ${
+              active ? "bg-blue-50 text-primary" : "text-slate-600 hover:bg-slate-100 hover:text-primary"
             }`}
           >
             {item.label}

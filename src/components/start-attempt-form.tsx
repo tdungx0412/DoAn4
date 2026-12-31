@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { startAttemptAction } from "@/app/actions/attempts";
-import { btnPrimary } from "@/components/ui";
+import { alertError, btnPrimary } from "@/components/ui";
 
 /** Nút bắt đầu hoặc làm tiếp. Nếu máy chủ từ chối thì hiện lý do ngay dưới nút. */
 export function StartAttemptForm({ assignmentId, label }: { assignmentId: string; label: string }) {
@@ -14,7 +14,7 @@ export function StartAttemptForm({ assignmentId, label }: { assignmentId: string
         {pending ? "Đang vào bài..." : label}
       </button>
       {state?.message && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className={alertError}>
           {state.message}
         </p>
       )}

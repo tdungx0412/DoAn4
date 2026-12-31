@@ -8,7 +8,7 @@ import {
   saveExamPoints,
 } from "@/app/actions/exams";
 import { MathText } from "@/components/math-text";
-import { btnDanger, btnPrimary, btnSecondary } from "@/components/ui";
+import { alertError, badge, badgeTone, btnDanger, btnPrimary, btnSecondary } from "@/components/ui";
 import { formatPoints } from "@/lib/format";
 import { LEVEL_LABEL, TYPE_LABEL, type QuestionLevel, type QuestionType } from "@/lib/question-schemas";
 
@@ -58,7 +58,7 @@ export function ExamQuestionList({ examId, locked, rows }: { examId: string; loc
       </div>
 
       {message && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className={alertError}>
           {message}
         </p>
       )}
@@ -74,13 +74,13 @@ export function ExamQuestionList({ examId, locked, rows }: { examId: string; loc
           return (
             <li key={row.questionId} className="rounded-xl border border-slate-200 p-3">
               <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-full bg-primary px-2 py-0.5 font-semibold text-white">Câu {i + 1}</span>
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-primary">{TYPE_LABEL[row.type]}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{LEVEL_LABEL[row.level]}</span>
-                {row.topic && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{row.topic}</span>}
-                {row.hasImage && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">Có ảnh</span>}
+                <span className={`${badge} ${badgeTone.solid}`}>Câu {i + 1}</span>
+                <span className={`${badge} ${badgeTone.blue}`}>{TYPE_LABEL[row.type]}</span>
+                <span className={`${badge} ${badgeTone.slate}`}>{LEVEL_LABEL[row.level]}</span>
+                {row.topic && <span className={`${badge} ${badgeTone.slate}`}>{row.topic}</span>}
+                {row.hasImage && <span className={`${badge} ${badgeTone.amber}`}>Có ảnh</span>}
                 {row.deleted && (
-                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700">Đã xóa khỏi ngân hàng (vẫn nằm trong đề)</span>
+                  <span className={`${badge} ${badgeTone.red}`}>Đã xóa khỏi ngân hàng (vẫn nằm trong đề)</span>
                 )}
               </div>
               <div className="line-clamp-3">

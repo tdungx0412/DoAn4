@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { StartAttemptForm } from "@/components/start-attempt-form";
-import { btnPrimary, btnSecondary, card } from "@/components/ui";
+import { badge, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { getStudentClassDetail } from "@/lib/classes";
 import { requireRole } from "@/lib/dal";
 import { formatVn } from "@/lib/datetime";
@@ -59,7 +59,7 @@ export default async function StudentClassPage({ params }: PageProps<"/student/c
                 <li key={a.id} className={`${card} space-y-3`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-semibold">{a.exam.title}</h2>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATE_STYLE[state]}`}>
+                    <span className={`${badge} ${STATE_STYLE[state]}`}>
                       {STUDENT_STATE_LABEL[state]}
                     </span>
                   </div>

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import type { ExamFormState } from "@/app/actions/exams";
 import { Field, FieldErrors, inputClass } from "@/components/field";
-import { btnPrimary } from "@/components/ui";
+import { alertError, btnPrimary } from "@/components/ui";
 
 export function ExamForm({
   action,
@@ -23,7 +23,7 @@ export function ExamForm({
   return (
     <form action={formAction} className="space-y-4">
       {state?.message && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className={alertError}>
           {state.message}
         </p>
       )}
