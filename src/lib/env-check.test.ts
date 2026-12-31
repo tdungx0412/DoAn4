@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkEnv } from "./env-check";
+import { checkEnv, cookieSecure } from "./env-check";
 
 const good = { DATABASE_URL: "mysql://root:abc123@localhost:3306/luyenthi", SESSION_SECRET: "x".repeat(40) };
 
@@ -26,5 +26,20 @@ describe("checkEnv", () => {
   });
   it("báo đủ mọi vấn đề cùng lúc", () => {
     expect(checkEnv({ DATABASE_URL: "x", SESSION_SECRET: "a" }, true)).toHaveLength(2);
+  });
+});
+
+describe("cookieSecure", () => {
+  it("mặc định bật ở bản thật, tắt khi chạy dev", () => {
+    expect(cookieSecure({ NODE_ENV: "production" })).toBe(true);
+    expect(cookieSecure({ NODE_ENV: "development" })).toBe(false);
+  });
+  it("COOKIE_SECURE=false tắt cờ Secure để dùng qua LAN bằng http", () => {
+    expect(cookieSecure({ NODE_ENV: "production", COOKIE_SECURE: "false" })).toBe(false);
+    expect(cookieSecure({ NODE_ENV: "production", COOKIE_SECURE: " FALSE " })).toBe(false);
+    expect(cookieSecure({ NODE_ENV: "development", COOKIE_SECURE: "true" })).toBe(true);
+  });
+  it("giá trị lạ thì giữ mặc định (an toàn)", () => {
+    expect(cookieSecure({ NODE_ENV: "production", COOKIE_SECURE: "no" })).toBe(true);
   });
 });

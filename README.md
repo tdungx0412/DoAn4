@@ -103,7 +103,7 @@ Mở http://localhost:3000, đăng ký tài khoản giáo viên hoặc học sin
 | Lỗi `Cannot find module '@/generated/prisma'` | Chạy `npx prisma generate`, sau đó khởi động lại `npm run dev`. |
 | `npm install` in cảnh báo `allow-scripts` (npm 11 trở lên) | Bỏ qua được: website vẫn cài và chạy bình thường. |
 | Cổng 3000 đang bận | `npm run dev -- -p 3001` rồi mở http://localhost:3001. |
-| Đăng nhập xong vẫn bị đẩy về trang đăng nhập khi mở bằng địa chỉ IP trong mạng LAN (bản `npm start`) | Cookie đăng nhập có cờ `Secure`: chỉ dùng được qua `http://localhost` hoặc HTTPS. |
+| Đăng nhập xong vẫn bị đẩy về trang đăng nhập khi mở bằng địa chỉ IP trong mạng LAN (bản `npm start`) | Cookie đăng nhập có cờ `Secure`: chỉ dùng được qua `http://localhost` hoặc HTTPS. Khi demo trong mạng nội bộ, thêm dòng `COOKIE_SECURE=false` vào `.env`, rồi chạy lại `npm start` (không cần build lại). |
 
 ### Dữ liệu demo (để thử hoặc bảo vệ đồ án)
 

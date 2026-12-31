@@ -21,3 +21,14 @@ export function checkEnv(env: Record<string, string | undefined>, production: bo
 
   return problems;
 }
+
+/**
+ * Cookie đăng nhập có cờ `Secure` hay không. Mặc định: bật ở bản thật (trình duyệt chỉ gửi cookie qua HTTPS hoặc localhost).
+ * `COOKIE_SECURE=false` tắt cờ này để máy khác trong mạng LAN dùng được qua http://IP:3000 (chỉ dùng khi demo trong mạng nội bộ).
+ */
+export function cookieSecure(env: Record<string, string | undefined>): boolean {
+  const flag = env.COOKIE_SECURE?.trim().toLowerCase();
+  if (flag === "false") return false;
+  if (flag === "true") return true;
+  return env.NODE_ENV === "production";
+}
