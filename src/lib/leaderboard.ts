@@ -25,6 +25,18 @@ export type Leaderboard = { top: LeaderboardEntry[]; me: LeaderboardEntry | null
  */
 export type LeaderboardMode = "best" | "first";
 
+/**
+ * Rút gọn tên để hiện cho người lạ: giữ họ, các chữ sau chỉ lấy chữ cái đầu ("Trần Trung Dũng" -> "Trần T. D.").
+ * Dùng cho đề luyện tập công khai, nơi học sinh không quen nhau và không nên thấy tên thật đầy đủ của nhau.
+ */
+export function maskName(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "Ẩn danh";
+  const initial = (w: string) => `${Array.from(w)[0].toLocaleUpperCase("vi")}.`;
+  if (words.length === 1) return initial(words[0]);
+  return [words[0], ...words.slice(1).map(initial)].join(" ");
+}
+
 /** Học sinh thấy tối đa 10 người đầu (không phơi điểm của các bạn điểm thấp). */
 export const LEADERBOARD_SIZE = 10;
 
@@ -61,12 +73,15 @@ export function buildLeaderboard(
     if (!cur || compareBest(cand, cur) < 0) best.set(a.studentId, cand);
   }
 
+  // Đề công khai (chế độ "first") mà người xem là học sinh (meId có giá trị): tên người khác rút gọn.
+  // Giáo viên xem (meId = null) và bài của lớp (chế độ "best", học sinh cùng lớp quen nhau) giữ tên đầy đủ.
+  const mask = mode === "first" && meId !== null;
   const ranked = [...best.values()]
     .sort((a, b) => compareBest(a, b) || compareVietnameseNames(a, b))
     .map<LeaderboardEntry>((b, i) => ({
       rank: i + 1,
       studentId: b.studentId,
-      name: b.name,
+      name: mask && b.studentId !== meId ? maskName(b.name) : b.name,
       score: b.score,
       durationSec: Math.round(b.durationMs / 1000),
       isMe: b.studentId === meId,

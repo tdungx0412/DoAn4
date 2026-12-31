@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
 import { generateCode } from "@/lib/class-code";
+import { lockExamRow } from "@/lib/exam-lock";
 import { parseAssignmentForm, type AssignmentErrors } from "@/lib/assignment-schemas";
 
 export type AssignmentFormState = { errors?: AssignmentErrors; message?: string } | undefined;
@@ -40,22 +41,28 @@ export async function createAssignment(_state: AssignmentFormState, formData: Fo
   // Mã tham gia phải duy nhất: thử lại vài lần nếu trùng.
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      const created = await db.assignment.create({
-        data: {
-          examId: exam.id,
-          classId: a.classId ?? null,
-          code: generateCode(),
-          openAt: a.openAt ?? null,
-          closeAt: a.closeAt ?? null,
-          durationMin: a.durationMin,
-          maxAttempts: a.maxAttempts,
-          shuffleQuestions: a.shuffleQuestions,
-          shuffleOptions: a.shuffleOptions,
-          showAnswers: a.showAnswers,
-          showLeaderboard: a.showLeaderboard,
-        },
-        select: { id: true },
+      // Khóa dòng đề trước khi giao (cùng khóa với thao tác thêm câu): đề không bị sửa chen vào giữa lúc kiểm tra và lúc giao.
+      const created = await db.$transaction(async (tx) => {
+        await lockExamRow(tx, exam.id);
+        if ((await tx.examQuestion.count({ where: { examId: exam.id } })) === 0) return null;
+        return tx.assignment.create({
+          data: {
+            examId: exam.id,
+            classId: a.classId ?? null,
+            code: generateCode(),
+            openAt: a.openAt ?? null,
+            closeAt: a.closeAt ?? null,
+            durationMin: a.durationMin,
+            maxAttempts: a.maxAttempts,
+            shuffleQuestions: a.shuffleQuestions,
+            shuffleOptions: a.shuffleOptions,
+            showAnswers: a.showAnswers,
+            showLeaderboard: a.showLeaderboard,
+          },
+          select: { id: true },
+        });
       });
+      if (!created) return { errors: { examId: ["Đề chưa có câu nào, hãy thêm câu trước khi giao."] } };
       revalidatePath("/teacher/assignments");
       revalidatePath(`/teacher/exams/${exam.id}`);
       redirect(`/teacher/assignments/${created.id}`);

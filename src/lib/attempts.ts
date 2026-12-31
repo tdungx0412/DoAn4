@@ -7,6 +7,8 @@ import {
   computeDeadline,
   decideStart,
   denyMessage,
+  canKeepWorking,
+  classifyAttempts,
   isExpired,
   type DenyReason,
 } from "@/lib/attempt-rules";
@@ -135,10 +137,11 @@ export async function startAttempt(studentId: string, assignmentId: string, now:
   const list = () =>
     db.attempt.findMany({ where: { assignmentId, studentId }, select: { id: true, status: true, deadlineAt: true } });
   let existing = await list();
-  // Dùng isExpired (có dung sai GRACE_MS) giống saveAnswer: lượt còn trong thời gian du di vẫn nhận lưu đáp án, chưa được chốt.
-  const overdue = existing.filter((a) => a.status === "IN_PROGRESS" && isExpired(a.deadlineAt, now));
-  for (const a of overdue) await finalizeAttempt(a.id, now);
-  if (overdue.length > 0) existing = await list();
+  // Quá hạn hẳn (qua cả dung sai GRACE_MS) thì chốt; còn trong dung sai thì chưa chốt (đáp án giây cuối còn lưu được)
+  // nhưng cũng chưa cho mở lượt mới chồng lên (xem bên dưới).
+  const first = classifyAttempts(existing, now);
+  for (const a of first.toFinalize) await finalizeAttempt(a.id, now);
+  if (first.toFinalize.length > 0) existing = await list();
 
   const membership = assignment.classId
     ? ((
@@ -149,7 +152,8 @@ export async function startAttempt(studentId: string, assignmentId: string, now:
       )?.status ?? null)
     : null;
 
-  const resumable = existing.find((a) => a.status === "IN_PROGRESS" && now < a.deadlineAt);
+  const { resumable, settling } = classifyAttempts(existing, now);
+  if (!resumable && settling.length > 0) return { ok: false, reason: "PREVIOUS_ENDING", message: denyMessage("PREVIOUS_ENDING") };
   const decision = decideStart({
     assignment,
     membership,
@@ -205,13 +209,23 @@ export async function saveAnswer(
 ): Promise<SaveResult> {
   const attempt = await db.attempt.findFirst({
     where: { id: attemptId, studentId },
-    select: { status: true, deadlineAt: true, assignment: { select: { examId: true } } },
+    select: {
+      status: true,
+      deadlineAt: true,
+      // Tư cách thành viên đọc cùng một truy vấn (không thêm lượt đi về CSDL ở đường lưu đáp án rất nóng này).
+      assignment: { select: { examId: true, classId: true, class: { select: { members: { where: { studentId }, select: { status: true } } } } } },
+    },
   });
   if (!attempt) return { ok: false, reason: "NOT_FOUND" };
   if (attempt.status !== "IN_PROGRESS") return { ok: false, reason: "SUBMITTED" };
   if (isExpired(attempt.deadlineAt, now)) {
     await finalizeAttempt(attemptId, now);
     return { ok: false, reason: "EXPIRED" };
+  }
+  // Giáo viên xóa học sinh khỏi lớp giữa lúc đang làm: chốt phần đã lưu và báo "đã nộp" để trình duyệt chuyển sang trang kết quả.
+  if (!canKeepWorking(attempt.assignment.classId, attempt.assignment.class?.members[0]?.status ?? null)) {
+    await finalizeAttempt(attemptId, now);
+    return { ok: false, reason: "SUBMITTED" };
   }
 
   // Câu phải thuộc đề của bài này; id đáp án phải thuộc đúng câu đó.

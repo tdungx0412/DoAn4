@@ -11,13 +11,14 @@ type StatusInput = { isActive: boolean; openAt: Date | null; closeAt: Date | nul
 
 /**
  * Trạng thái của bài giao tại thời điểm `now`.
- * Giáo viên tắt thủ công (isActive = false) luôn thắng giờ mở/đóng.
- * Đúng giờ mở thì mở, đúng giờ đóng thì đã đóng.
+ * Quá giờ đóng thì ĐÃ ĐÓNG, kể cả khi giáo viên đã tắt thủ công: nếu để "tạm đóng" thắng thì bài tạm đóng rồi quá hạn
+ * sẽ kẹt ở "tạm đóng" mãi và chế độ "hiện đáp án sau khi đóng" không bao giờ đến lúc mở.
+ * Còn lại, tắt thủ công (isActive = false) thắng giờ mở. Đúng giờ mở thì mở, đúng giờ đóng thì đã đóng.
  */
 export function assignmentStatus(a: StatusInput, now: Date = new Date()): AssignmentStatus {
+  if (a.closeAt && now >= a.closeAt) return "CLOSED";
   if (!a.isActive) return "PAUSED";
   if (a.openAt && now < a.openAt) return "SCHEDULED";
-  if (a.closeAt && now >= a.closeAt) return "CLOSED";
   return "OPEN";
 }
 

@@ -29,6 +29,13 @@ describe("assignmentStatus", () => {
       assignmentStatus({ isActive: false, openAt: t("2026-12-09T00:00:00Z"), closeAt: t("2026-12-11T00:00:00Z") }, NOW),
     ).toBe("PAUSED");
   });
+  it("tạm đóng mà đã quá giờ đóng thì là ĐÃ ĐÓNG (không kẹt ở tạm đóng mãi, để chế độ hiện đáp án sau khi đóng vẫn đến lúc mở)", () => {
+    expect(assignmentStatus({ isActive: false, openAt: null, closeAt: t("2026-12-09T00:00:00Z") }, NOW)).toBe("CLOSED");
+    expect(assignmentStatus({ isActive: false, openAt: null, closeAt: NOW }, NOW)).toBe("CLOSED");
+  });
+  it("tạm đóng khi chưa tới giờ mở vẫn là tạm đóng", () => {
+    expect(assignmentStatus({ isActive: false, openAt: t("2026-12-11T00:00:00Z"), closeAt: null }, NOW)).toBe("PAUSED");
+  });
 });
 
 describe("canStartNow", () => {

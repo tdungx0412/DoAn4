@@ -1,9 +1,57 @@
 import { describe, expect, it } from "vitest";
 import { isAnswered, parseAnswerInput } from "./answer-validate";
-import { computeDeadline, decideStart, denyMessage, GRACE_MS, isExpired, remainingMs } from "./attempt-rules";
+import { canKeepWorking, classifyAttempts, computeDeadline, decideStart, denyMessage, GRACE_MS, isExpired, remainingMs } from "./attempt-rules";
 import { seededShuffle } from "./shuffle";
 
 const t = (iso: string) => new Date(iso);
+
+describe("canKeepWorking", () => {
+  it("bài công khai (không thuộc lớp) luôn làm tiếp được", () => {
+    expect(canKeepWorking(null, null)).toBe(true);
+  });
+  it("bài của lớp: chỉ thành viên đã duyệt mới lưu được tiếp", () => {
+    expect(canKeepWorking("c1", "APPROVED")).toBe(true);
+  });
+  it("bị giáo viên xóa khỏi lớp (không còn dòng thành viên) hoặc quay về chờ duyệt thì dừng", () => {
+    expect(canKeepWorking("c1", null)).toBe(false);
+    expect(canKeepWorking("c1", "PENDING")).toBe(false);
+  });
+});
+
+describe("classifyAttempts", () => {
+  const deadline = t("2026-12-10T01:45:00Z");
+  const open = { id: "a1", status: "IN_PROGRESS" as const, deadlineAt: deadline };
+  it("lượt còn trong giờ thì làm tiếp được, không chốt", () => {
+    const r = classifyAttempts([open], new Date(deadline.getTime() - 1000));
+    expect(r.resumable?.id).toBe("a1");
+    expect(r.toFinalize).toEqual([]);
+  });
+  it("đã qua hạn nhưng còn trong dung sai: CHƯA chốt (đáp án giây cuối còn lưu được), không làm tiếp được, và phải báo 'đang kết thúc' để không mở lượt mới chồng lên", () => {
+    const r = classifyAttempts([open], new Date(deadline.getTime() + GRACE_MS));
+    expect(r.resumable).toBeUndefined();
+    expect(r.toFinalize).toEqual([]);
+    expect(r.settling.map((a) => a.id)).toEqual(["a1"]);
+  });
+  it("đúng giờ hạn thì đã vào giai đoạn kết thúc", () => {
+    const r = classifyAttempts([open], deadline);
+    expect(r.resumable).toBeUndefined();
+    expect(r.settling).toHaveLength(1);
+  });
+  it("quá hạn hẳn (qua dung sai) thì chốt", () => {
+    const r = classifyAttempts([open], new Date(deadline.getTime() + GRACE_MS + 1));
+    expect(r.toFinalize.map((a) => a.id)).toEqual(["a1"]);
+    expect(r.settling).toEqual([]);
+  });
+  it("lượt đã nộp không bị đụng tới", () => {
+    const r = classifyAttempts([{ id: "s", status: "SUBMITTED", deadlineAt: deadline }], new Date(deadline.getTime() + 999_999));
+    expect(r.resumable).toBeUndefined();
+    expect(r.toFinalize).toEqual([]);
+    expect(r.settling).toEqual([]);
+  });
+  it("thông báo từ chối khi lượt trước vừa hết giờ", () => {
+    expect(denyMessage("PREVIOUS_ENDING")).toMatch(/vài giây/);
+  });
+});
 
 describe("computeDeadline", () => {
   const start = t("2026-12-10T01:00:00Z");

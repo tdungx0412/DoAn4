@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
 import { CreateExamSchema, ExamSchema } from "@/lib/assignment-schemas";
 import { distributeEvenly, moveItem, parsePoints } from "@/lib/exam-scoring";
+import { lockExamRow } from "@/lib/exam-lock";
 import { getOwnedExamState } from "@/lib/exams";
 
 export type ExamFormState =
@@ -114,10 +115,14 @@ export async function addQuestionToExam(examId: string, questionId: string) {
   });
   if (!question) return;
 
-  const last = await db.examQuestion.aggregate({ where: { examId }, _max: { position: true } });
   try {
-    await db.examQuestion.create({
-      data: { examId, questionId, position: (last._max.position ?? 0) + 1, points: 1 },
+    // Khóa dòng đề rồi mới tính số thứ tự và kiểm tra lại "đã giao chưa": hai lần thêm cùng lúc không trùng vị trí,
+    // và đề vừa được giao ở tab khác thì không thêm được nữa.
+    await db.$transaction(async (tx) => {
+      if (!(await lockExamRow(tx, examId))) return;
+      if ((await tx.assignment.count({ where: { examId } })) > 0) return;
+      const last = await tx.examQuestion.aggregate({ where: { examId }, _max: { position: true } });
+      await tx.examQuestion.create({ data: { examId, questionId, position: (last._max.position ?? 0) + 1, points: 1 } });
     });
   } catch (error) {
     // Bấm thêm hai lần: khóa chính (examId, questionId) chặn bản ghi thứ hai.

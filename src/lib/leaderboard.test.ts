@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLeaderboard, type LeaderboardAttempt } from "./leaderboard";
+import { buildLeaderboard, maskName, type LeaderboardAttempt } from "./leaderboard";
 
 const T0 = new Date("2026-12-01T01:00:00Z").getTime();
 const MIN = 60_000;
@@ -18,7 +18,31 @@ function sub(studentId: string, score: number | null, minutes: number, start = 0
   };
 }
 
+describe("maskName", () => {
+  it("giữ họ, rút gọn phần còn lại thành chữ cái đầu (người lạ không thấy tên đầy đủ)", () => {
+    expect(maskName("Trần Trung Dũng")).toBe("Trần T. D.");
+    expect(maskName("Lê An")).toBe("Lê A.");
+    expect(maskName("  Nguyễn   Thị  Hoa ")).toBe("Nguyễn T. H.");
+  });
+  it("tên một chữ chỉ lộ chữ cái đầu; tên rỗng không lỗi", () => {
+    expect(maskName("Dũng")).toBe("D.");
+    expect(maskName("")).toBe("Ẩn danh");
+  });
+});
+
 describe("buildLeaderboard", () => {
+  it("đề công khai (chế độ first), người xem là học sinh: tên người khác rút gọn, tên mình giữ nguyên", () => {
+    const rows = [sub("a", 9, 10, 0, "Trần Trung Dũng"), sub("b", 8, 10, 0, "Lê Thị Hoa")];
+    const b = buildLeaderboard(rows, "a", undefined, "first");
+    expect(b.top.find((e) => e.studentId === "b")?.name).toBe("Lê T. H.");
+    expect(b.top.find((e) => e.studentId === "a")?.name).toBe("Trần Trung Dũng");
+    expect(b.me?.name).toBe("Trần Trung Dũng");
+  });
+  it("giáo viên xem (meId null) thì thấy tên đầy đủ, và bài của lớp (chế độ best) không rút gọn", () => {
+    const rows = [sub("a", 9, 10, 0, "Trần Trung Dũng"), sub("b", 8, 10, 0, "Lê Thị Hoa")];
+    expect(buildLeaderboard(rows, null, undefined, "first").top.map((e) => e.name)).toEqual(["Trần Trung Dũng", "Lê Thị Hoa"]);
+    expect(buildLeaderboard(rows, "a", undefined, "best").top.map((e) => e.name)).toEqual(["Trần Trung Dũng", "Lê Thị Hoa"]);
+  });
   it("chế độ first: chỉ tính lần làm đầu tiên, bỏ qua lần làm lại điểm cao hơn (đề luyện tập)", () => {
     const b = buildLeaderboard(
       [sub("a", 5, 30, 0, "HS a", 1), sub("a", 10, 1, 60, "HS a", 2), sub("b", 7, 20, 0, "HS b", 1)],

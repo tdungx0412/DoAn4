@@ -175,6 +175,10 @@ async function main() {
   const gAtt = g1.ok ? g1.attemptId : "";
   const gDl = new Date(T0.getTime() + 45 * 60_000);
   await startAttempt(s4.id, A7.id, new Date(gDl.getTime() + 2000));
+  // Trong dung sai thì cũng KHÔNG mở lượt mới chồng lên (nếu không sẽ có hai lượt dở cùng lúc).
+  const gAgain = await startAttempt(s4.id, A7.id, new Date(gDl.getTime() + 2000));
+  check("trong dung sai: không mở lượt mới chồng lên lượt cũ", !gAgain.ok && gAgain.reason === "PREVIOUS_ENDING", gAgain);
+  check("trong dung sai: vẫn chỉ có 1 lượt của bài này", (await db.attempt.count({ where: { assignmentId: A7.id, studentId: s4.id } })) === 1);
   check("trong dung sai: bấm bắt đầu không chốt sớm lượt cũ", (await db.attempt.findUniqueOrThrow({ where: { id: gAtt } })).status === "IN_PROGRESS");
   check("trong dung sai: đáp án giây cuối vẫn lưu được", (await saveAnswer(s4.id, gAtt, q1.id, idOf(q1, "B"), new Date(gDl.getTime() + 3000))).ok);
   const A6 = await mkA("HHHHA6", { closeAt: new Date(Date.now() + 10 * 60_000) });
@@ -186,6 +190,17 @@ async function main() {
   check("thành viên đã duyệt được làm", (await startAttempt(s1.id, A2.id)).ok);
   const k2 = await startAttempt(s2.id, A2.id);
   check("đang chờ duyệt bị từ chối", !k2.ok && k2.reason === "PENDING_MEMBER", k2);
+  // Giáo viên xóa học sinh khỏi lớp giữa lúc đang làm: lần lưu kế tiếp chốt bài và báo "đã nộp", không cho làm tiếp.
+  const sx = await mk("sx", "STUDENT");
+  await db.classMember.create({ data: { classId: cls.id, studentId: sx.id, status: "APPROVED" } });
+  const xr = await startAttempt(sx.id, A2.id);
+  const xAtt = xr.ok ? xr.attemptId : "";
+  check("thành viên đang làm lưu được", (await saveAnswer(sx.id, xAtt, q1.id, idOf(q1, "B"))).ok);
+  await db.classMember.delete({ where: { classId_studentId: { classId: cls.id, studentId: sx.id } } });
+  const xSave = await saveAnswer(sx.id, xAtt, q3.id, "7.77");
+  check("bị xóa khỏi lớp giữa chừng: lần lưu sau bị từ chối (báo đã nộp)", !xSave.ok && xSave.reason === "SUBMITTED", xSave);
+  const xRow = await db.attempt.findUniqueOrThrow({ where: { id: xAtt } });
+  check("bài được chốt với phần đã lưu (câu 1 đúng = 2,5 điểm)", xRow.status === "SUBMITTED" && xRow.score === 2.5, [xRow.status, xRow.score]);
   const k3 = await startAttempt(s3.id, A2.id);
   check("người ngoài lớp bị từ chối", !k3.ok && k3.reason === "NOT_MEMBER", k3);
   const p1 = await startAttempt(s6.id, A3.id);
@@ -266,6 +281,9 @@ async function main() {
   const rPaused = await getAttemptReview(s3.id, closeAtt);
   check("AFTER_CLOSE: tạm đóng vẫn ẩn đáp án", rPaused.kind === "hidden");
   for (const bad of SECRETS) check(`AFTER_CLOSE tạm đóng không chứa "${bad}"`, !JSON.stringify(rPaused).includes(bad));
+  // Tạm đóng rồi quá giờ đóng: đã đóng hẳn, không kẹt ở "tạm đóng" mãi.
+  await db.assignment.update({ where: { id: aClose.id }, data: { closeAt: new Date(Date.now() - 60_000) } });
+  check("AFTER_CLOSE: tạm đóng mà đã quá giờ đóng thì mở đáp án", (await getAttemptReview(s3.id, closeAtt)).kind === "ready");
   check("học sinh khác không xem được review của người khác", (await getAttemptReview(s2.id, midAtt)).kind === "not-found");
 
   console.log("== 10. Bảng điểm và thống kê của giáo viên");
