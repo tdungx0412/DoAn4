@@ -8,7 +8,7 @@
 |---|---|
 | **Giáo viên** | Tạo lớp (mã lớp, duyệt học sinh); soạn câu hỏi 3 dạng (chọn 1 đáp án, Đúng/Sai 4 ý, trả lời ngắn) có công thức toán và ảnh; nhập hàng loạt từ Excel, Word hoặc PDF (đề có sẵn đáp án, xem trước rồi mới lưu); ghép đề, chia điểm, xem trước; giao bài cho lớp hoặc bằng mã; xem bảng điểm, thống kê từng câu, bảng điểm cả lớp; xuất Excel |
 | **Học sinh** | Vào lớp bằng mã; vào bài bằng mã hoặc link; làm bài có đồng hồ, tự lưu từng câu, tự nộp khi hết giờ; xem điểm, xem lại đáp án (theo chế độ giáo viên chọn), lịch sử làm bài |
-| **Mọi người** | Đăng ký, đăng nhập, sửa họ tên, đổi mật khẩu |
+| **Mọi người** | Đăng ký, đăng nhập, sửa họ tên, đổi mật khẩu, quên mật khẩu (liên kết đặt lại gửi qua email) |
 
 Chấm điểm câu Đúng/Sai theo thang đề THPT: đúng 1 / 2 / 3 / 4 ý được 10% / 25% / 50% / 100% điểm câu.
 
@@ -64,6 +64,17 @@ Mở file `.env` vừa tạo và sửa hai dòng:
   ```
 
 File `.env` chứa mật khẩu nên **không bao giờ đưa lên Git** (đã được `.gitignore` bỏ qua).
+
+#### (Không bắt buộc) Bật gửi email cho chức năng "Quên mật khẩu"
+
+Không cấu hình thì website vẫn chạy bình thường; khi có người bấm "Quên mật khẩu", nội dung thư (kèm liên kết) chỉ được **in ra cửa sổ chạy `npm run dev`** để bạn thử. Muốn gửi thư thật bằng Gmail:
+
+1. Đăng nhập Gmail dùng để gửi thư, vào <https://myaccount.google.com/security> và bật **Xác minh 2 bước**.
+2. Vào <https://myaccount.google.com/apppasswords>, tạo một **Mật khẩu ứng dụng** (đặt tên bất kỳ). Google hiển thị 16 ký tự, chép lại (dán cả dấu cách cũng được). Đây **không phải** mật khẩu Gmail của bạn.
+3. Mở `.env`, bỏ dấu `#` ở các dòng `SMTP_USER`, `SMTP_PASSWORD`, `APP_URL` và điền giá trị. `APP_URL` là địa chỉ web người dùng truy cập (demo trên máy: `http://localhost:3000`).
+4. Chạy lại website, đăng ký một tài khoản bằng **email có thật**, rồi thử "Quên mật khẩu?" ở trang đăng nhập. Thư có thể nằm trong mục spam.
+
+Gmail giới hạn khoảng 500 thư mỗi ngày, đủ cho demo. Email dữ liệu demo (`@demo.local`) không có hộp thư nên không nhận được thư.
 
 ### 5. Cài thư viện
 
@@ -164,14 +175,15 @@ Quy ước và các bài học kỹ thuật nằm trong [CLAUDE.md](CLAUDE.md). 
 - Đáp án đúng **không bao giờ** gửi xuống trình duyệt khi đang làm bài; ở trang xem lại chỉ đọc đáp án ra khỏi CSDL khi chế độ hiện đáp án cho phép.
 - Đồng hồ và hạn nộp do **máy chủ** quyết định; chấm điểm ở máy chủ; khóa dòng `FOR UPDATE` để lưu đáp án và nộp bài không lệch khi chạy song song.
 - Mỗi người dùng chỉ truy cập dữ liệu của mình (quyền kiểm tra ngay trong truy vấn CSDL, người khác nhận 404).
-- Giới hạn số lần thử ở đăng nhập, đăng ký, đổi mật khẩu, nhập mã lớp/mã bài.
+- Giới hạn số lần thử ở đăng nhập, đăng ký, đổi mật khẩu, quên mật khẩu, nhập mã lớp/mã bài.
+- Quên mật khẩu: mã đặt lại là 32 byte ngẫu nhiên, CSDL chỉ lưu bản băm, dùng một lần, hết hạn sau 30 phút; trả lời giống nhau cho mọi email (không lộ email nào đã đăng ký); đổi hoặc đặt lại mật khẩu thì các phiên đăng nhập ở máy khác bị vô hiệu.
 - Chống open redirect, chống công thức độc khi xuất Excel, chống bom nén khi nhập Excel/Word, nhận loại file theo nội dung, nhận diện ảnh theo nội dung thật, header bảo mật.
 
 ## Hạn chế đã biết
 
 - Ảnh minh họa lưu ở thư mục `uploads/` trên máy: khi deploy lên nền tảng không ghi được file (như Vercel) cần đổi `src/lib/storage.ts` sang kho lưu trữ ngoài.
 - Giới hạn số lần thử lưu trong bộ nhớ tiến trình: hiệu quả khi chạy một máy chủ, giảm hiệu quả khi chạy nhiều tiến trình (serverless).
-- Đổi mật khẩu không đăng xuất các thiết bị khác (phiên là JWT, hết hạn sau tối đa 7 ngày).
-- Chưa có: quên mật khẩu qua email, giao diện cho vai trò quản trị, chế độ chơi live nhiều người, chấm bài giấy.
+- Đăng ký chưa xác minh email: ai đó có thể đăng ký bằng email của người khác (thư đặt lại mật khẩu luôn đi tới đúng hộp thư của email đã đăng ký).
+- Chưa có: giao diện cho vai trò quản trị, chế độ chơi live nhiều người, chấm bài giấy.
 - Header bảo mật chưa bật chính sách chặn script (`script-src`) vì cần nonce theo từng yêu cầu.
 - `npm audit` báo cảnh báo mức cao ở gói `effect` thuộc công cụ dòng lệnh Prisma (không chạy trong website); chỉ sửa được bằng cách hạ Prisma xuống bản 6.

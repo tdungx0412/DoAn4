@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { ChangePasswordSchema, ProfileSchema, type AccountFormState } from "@/lib/definitions";
 import { limiter, RULES, tooManyMessage } from "@/lib/rate-limit";
+import { createSession } from "@/lib/session";
 
 const BCRYPT_COST = 10;
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v : "");
@@ -52,7 +53,12 @@ export async function changePassword(_state: AccountFormState, formData: FormDat
     return { errors: { currentPassword: ["Mật khẩu hiện tại không đúng."] } };
   }
 
-  await db.user.update({ where: { id: user.id }, data: { passwordHash: await hash(parsed.data.newPassword, BCRYPT_COST) } });
+  await db.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await hash(parsed.data.newPassword, BCRYPT_COST), passwordChangedAt: new Date() },
+  });
+  // Phiên ở các máy khác (cấp trước lúc này) bị vô hiệu; cấp phiên mới cho máy đang dùng để không bị đăng xuất.
+  await createSession(user.id, user.role);
   limiter.reset(gateKey);
   return { ok: true, message: "Đã đổi mật khẩu." };
 }

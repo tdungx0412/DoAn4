@@ -51,7 +51,10 @@ model User {
   passwordHash String
   role         Role
   createdAt    DateTime @default(now())
+  // Lần đổi mật khẩu gần nhất: phiên đăng nhập cấp trước thời điểm này bị vô hiệu (xem isSessionRevoked).
+  passwordChangedAt DateTime?
 
+  resetTokens  PasswordResetToken[]
   questions    Question[]
   exams        Exam[]
   classes      Class[]
@@ -247,4 +250,18 @@ model PracticeAnswer {
 
   @@unique([studentId, assignmentId, questionId])
   @@index([assignmentId, studentId])
+}
+
+// Mã đặt lại mật khẩu (quên mật khẩu). Chỉ lưu bản băm SHA-256 của mã gửi qua thư; mỗi người một mã còn hiệu lực.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

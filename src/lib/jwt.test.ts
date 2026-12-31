@@ -13,7 +13,10 @@ const inOneHour = () => new Date(Date.now() + 3600_000);
 describe("jwt phiên đăng nhập", () => {
   it("mã hóa rồi giải mã được đúng userId và role", async () => {
     const token = await encrypt({ userId: "u1", role: "TEACHER", expiresAt: inOneHour() });
-    expect(await decrypt(token)).toEqual({ userId: "u1", role: "TEACHER" });
+    const session = await decrypt(token);
+    expect(session).toMatchObject({ userId: "u1", role: "TEACHER" });
+    // Thời điểm cấp phiên (giây) để biết phiên có cấp trước lúc đổi mật khẩu không.
+    expect(Math.abs((session?.iat ?? 0) - Date.now() / 1000)).toBeLessThan(5);
   });
   it("từ chối token rỗng, rác hoặc bị sửa", async () => {
     expect(await decrypt(undefined)).toBeNull();

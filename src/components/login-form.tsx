@@ -26,6 +26,11 @@ export function LoginForm({ next }: { next: string | null }) {
         autoComplete="current-password"
         errors={state?.errors?.password}
       />
+      <p className="-mt-2 text-right text-sm">
+        <Link href="/forgot-password" className={textLink}>
+          Quên mật khẩu?
+        </Link>
+      </p>
       <button
         type="submit"
         disabled={pending}

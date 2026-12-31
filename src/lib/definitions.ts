@@ -37,6 +37,21 @@ export const LoginSchema = z.object({
   password: z.string().min(1, { error: "Hãy nhập mật khẩu." }),
 });
 
+export const ForgotPasswordSchema = z.object({ email: emailField });
+
+export const ResetPasswordSchema = z
+  .object({
+    token: z.string(),
+    newPassword: passwordField,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, { path: ["confirmPassword"], error: "Mật khẩu nhập lại không khớp." });
+
+/** Trạng thái form quên mật khẩu / đặt lại mật khẩu. */
+export type ResetFormState =
+  | { errors?: Record<string, string[]>; message?: string; ok?: boolean; values?: { email?: string } }
+  | undefined;
+
 export type FormState =
   | {
       errors?: {

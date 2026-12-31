@@ -20,6 +20,8 @@ import { getLeaderboardForStudent, getLeaderboardForTeacher } from "../src/lib/l
 import { answerPracticeQuestion, getLearnSession, resetLearnProgress } from "../src/lib/learn";
 import { getPracticeCatalog } from "../src/lib/practice";
 import { readFileSync } from "node:fs";
+import { consumeResetToken, issueResetToken } from "../src/lib/password-reset-db";
+import { hashResetToken, isSessionRevoked } from "../src/lib/password-reset";
 import { readDocxParagraphs } from "../src/lib/doc-import/docx-reader";
 import { buildDocPreview, confirmDocImport } from "../src/lib/doc-import/import-service";
 import type { ConfirmItem } from "../src/lib/doc-import/to-rows";
@@ -467,6 +469,43 @@ async function main() {
   const dr9 = await confirmDocImport(t1.id, { subjectId: toan.id, fileName: "x.docx", createExam: false, examTitle: "", items: [fresh(5), { ...fresh(5), number: 9 }] });
   check("gửi lên hai câu trùng hệt (nội dung và phương án): từ chối, báo câu sau", !dr9.ok && dr9.errors?.[0]?.number === 9 && (await countQ(t1.id)) === t1Mid, dr9);
   check("câu 14 và 83 của file mẫu cùng lời dẫn, khác phương án: không bị coi là trùng", pv1.questions[82].flags.length === 0 && pv1.questions[82].answer === "C");
+
+  // ===== Quên mật khẩu: mã dùng một lần, hết hạn, thay mã cũ, vô hiệu phiên cũ =====
+  console.log("Quên mật khẩu...");
+  const pu = await mk("pwreset", "STUDENT");
+  const pu2 = await mk("pwreset2", "STUDENT");
+  const newHash = hashSync("MatKhauMoi1", 4);
+  const tok1 = await issueResetToken(pu.id);
+  const stored = await db.passwordResetToken.findMany({ where: { userId: pu.id } });
+  check("CSDL chỉ lưu bản băm của mã, không lưu mã gốc", stored.length === 1 && stored[0].tokenHash === hashResetToken(tok1) && stored[0].tokenHash !== tok1, stored);
+  const tok2 = await issueResetToken(pu.id);
+  check("xin mã mới thì mã cũ của người đó bị xóa (chỉ còn một mã)", (await db.passwordResetToken.count({ where: { userId: pu.id } })) === 1);
+  check("mã cũ không dùng được nữa", (await consumeResetToken(tok1, newHash)) === false);
+  await issueResetToken(pu2.id);
+  check("mã của người khác không bị ảnh hưởng khi xin mã mới", (await db.passwordResetToken.count({ where: { userId: pu2.id } })) === 1);
+  check("mã sai dạng bị từ chối", (await consumeResetToken("abc", newHash)) === false);
+  check("mã không tồn tại bị từ chối", (await consumeResetToken("A".repeat(43), newHash)) === false);
+  const before = await db.user.findUniqueOrThrow({ where: { id: pu.id }, select: { passwordHash: true, passwordChangedAt: true } });
+  check("trước khi đổi: chưa có passwordChangedAt", before.passwordChangedAt === null);
+  // Hai yêu cầu cùng lúc với cùng một mã: chỉ một yêu cầu thắng.
+  const race = await Promise.all([consumeResetToken(tok2, hashSync("DuaNhau1A", 4)), consumeResetToken(tok2, hashSync("DuaNhau2B", 4))]);
+  check("hai yêu cầu cùng lúc với một mã: đúng một yêu cầu thắng", race.filter(Boolean).length === 1, race);
+  const after = await db.user.findUniqueOrThrow({ where: { id: pu.id }, select: { passwordHash: true, passwordChangedAt: true } });
+  check("mật khẩu đã đổi và ghi passwordChangedAt", after.passwordHash !== before.passwordHash && after.passwordChangedAt !== null);
+  check("dùng lại mã đã dùng bị từ chối", (await consumeResetToken(tok2, newHash)) === false);
+  check("phiên cấp trước lúc đổi mật khẩu bị vô hiệu; phiên mới thì không", isSessionRevoked(Math.floor(Date.now() / 1000) - 3600, after.passwordChangedAt) && !isSessionRevoked(Math.floor(Date.now() / 1000) + 1, after.passwordChangedAt));
+  check("đổi mật khẩu của người này không đụng tài khoản khác", (await db.user.findUniqueOrThrow({ where: { id: pu2.id }, select: { passwordChangedAt: true } })).passwordChangedAt === null);
+  // Hết hạn: tạo mã với thời điểm cách đây 31 phút.
+  const tokOld = await issueResetToken(pu2.id, new Date(Date.now() - 31 * 60_000));
+  check("mã quá 30 phút bị từ chối", (await consumeResetToken(tokOld, newHash)) === false);
+  check("mã hết hạn không đổi mật khẩu", (await db.user.findUniqueOrThrow({ where: { id: pu2.id }, select: { passwordChangedAt: true } })).passwordChangedAt === null);
+  // Đặt lại thành công thì các mã khác còn lại của người đó bị xóa.
+  const tokNew = await issueResetToken(pu2.id);
+  check("mã còn hạn dùng được", (await consumeResetToken(tokNew, newHash)) === true);
+  check("sau khi đặt lại, không còn mã nào chưa dùng của người đó", (await db.passwordResetToken.count({ where: { userId: pu2.id, usedAt: null } })) === 0);
+  // Xóa người dùng thì mã đi theo (khóa ngoại CASCADE).
+  await db.user.delete({ where: { id: pu.id } });
+  check("xóa người dùng thì mã của họ bị xóa theo", (await db.passwordResetToken.count({ where: { userId: pu.id } })) === 0);
 
   console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
   if (fail > 0) process.exitCode = 1;

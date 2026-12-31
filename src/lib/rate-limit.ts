@@ -115,6 +115,12 @@ export const RULES = {
   register: { limit: 10, windowMs: 60 * 60_000 },
   /** Mỗi người dùng: nhập sai mật khẩu hiện tại quá 5 lần trong 15 phút khi đổi mật khẩu (chống người khác cầm máy đang đăng nhập dò mật khẩu). */
   passwordChange: { limit: 5, windowMs: 15 * 60_000 },
+  /** Quên mật khẩu, mỗi email: tối đa 3 yêu cầu/giờ (tính cả email không tồn tại; chống dùng chức năng này để gửi thư dồn vào hộp thư người khác). */
+  resetEmail: { limit: 3, windowMs: 60 * 60_000 },
+  /** Quên mật khẩu, mỗi IP: tối đa 10 yêu cầu/giờ. */
+  resetIp: { limit: 10, windowMs: 60 * 60_000 },
+  /** Đặt mật khẩu mới bằng mã trong thư, mỗi IP: tối đa 20 lần/15 phút (mã 256 bit không đoán được, giới hạn để chặn tải). */
+  resetSubmit: { limit: 20, windowMs: 15 * 60_000 },
   /** Mỗi học sinh: nhập sai mã lớp hoặc mã bài quá 15 lần trong 10 phút (chống dò mã). */
   codeGuess: { limit: 15, windowMs: 10 * 60_000 },
 } as const satisfies Record<string, Rule>;
